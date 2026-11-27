@@ -666,8 +666,9 @@ type ZoneNewParams struct {
 	Serial param.Opt[int64] `json:"serial,omitzero"`
 	// arbitrarily data of zone in json format you can specify `webhook` url and
 	// `webhook_method` here webhook will get a map with three arrays: for created,
-	// updated and deleted rrsets `webhook_method` can be omitted, POST will be used by
-	// default
+	// updated and deleted rrsets `webhook_method` can be POST, PUT or PATCH; it can be
+	// omitted, POST will be used by default webhook must be an absolute http or https
+	// URL of a public address; redirects are not followed
 	Meta map[string]any `json:"meta,omitzero"`
 	paramObj
 }
@@ -835,8 +836,9 @@ type ZoneReplaceParams struct {
 	Serial param.Opt[int64] `json:"serial,omitzero"`
 	// arbitrarily data of zone in json format you can specify `webhook` url and
 	// `webhook_method` here webhook will get a map with three arrays: for created,
-	// updated and deleted rrsets `webhook_method` can be omitted, POST will be used by
-	// default
+	// updated and deleted rrsets `webhook_method` can be POST, PUT or PATCH; it can be
+	// omitted, POST will be used by default webhook must be an absolute http or https
+	// URL of a public address; redirects are not followed
 	Meta map[string]any `json:"meta,omitzero"`
 	paramObj
 }
