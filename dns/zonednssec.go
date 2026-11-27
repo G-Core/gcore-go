@@ -16,6 +16,9 @@ import (
 	"github.com/G-Core/gcore-go/packages/respjson"
 )
 
+// DNSSEC signs a zone's records. Turning it on creates the signing keys and the DS
+// record to publish at the registrar.
+//
 // ZoneDnssecService contains methods and other services that help with interacting
 // with the gcore API.
 //
@@ -148,6 +151,7 @@ func (r *ZoneDnssecGetResponse) UnmarshalJSON(data []byte) error {
 }
 
 type ZoneDnssecUpdateParams struct {
+	// Whether DNSSEC is turned on for the zone.
 	Enabled      param.Opt[bool] `json:"enabled,omitzero"`
 	ForceDisable param.Opt[bool] `json:"force_disable,omitzero"`
 	paramObj

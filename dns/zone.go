@@ -32,7 +32,9 @@ import (
 // the [NewZoneService] method instead.
 type ZoneService struct {
 	Options []option.RequestOption
-	Dnssec  ZoneDnssecService
+	// DNSSEC signs a zone's records. Turning it on creates the signing keys and the DS
+	// record to publish at the registrar.
+	Dnssec ZoneDnssecService
 	// DNS resource record sets (RRsets) define individual DNS records such as A, AAAA,
 	// CNAME, MX, and TXT with TTL and geo-balancing settings.
 	Rrsets ZoneRrsetService
