@@ -1515,7 +1515,7 @@ type BaremetalRegionalServerActionParams struct {
 	//
 
 	// This field is a request body variant, only one variant field can be set.
-	OfStart *BaremetalRegionalServerActionParamsBodyStart `json:",inline"`
+	OfStartActionInstanceSerializer *BaremetalRegionalServerActionParamsBodyStartActionInstanceSerializer `json:",inline"`
 	// This field is a request body variant, only one variant field can be set.
 	OfBasicBareMetalActionInstanceSerializer *BaremetalRegionalServerActionParamsBodyBasicBareMetalActionInstanceSerializer `json:",inline"`
 
@@ -1523,14 +1523,14 @@ type BaremetalRegionalServerActionParams struct {
 }
 
 func (u BaremetalRegionalServerActionParams) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfStart, u.OfBasicBareMetalActionInstanceSerializer)
+	return param.MarshalUnion(u, u.OfStartActionInstanceSerializer, u.OfBasicBareMetalActionInstanceSerializer)
 }
 func (r *BaremetalRegionalServerActionParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
 // The property Action is required.
-type BaremetalRegionalServerActionParamsBodyStart struct {
+type BaremetalRegionalServerActionParamsBodyStartActionInstanceSerializer struct {
 	// Used on start instance to activate Advanced DDoS profile
 	ActivateProfile param.Opt[bool] `json:"activate_profile,omitzero"`
 	// Instance action name
@@ -1540,11 +1540,11 @@ type BaremetalRegionalServerActionParamsBodyStart struct {
 	paramObj
 }
 
-func (r BaremetalRegionalServerActionParamsBodyStart) MarshalJSON() (data []byte, err error) {
-	type shadow BaremetalRegionalServerActionParamsBodyStart
+func (r BaremetalRegionalServerActionParamsBodyStartActionInstanceSerializer) MarshalJSON() (data []byte, err error) {
+	type shadow BaremetalRegionalServerActionParamsBodyStartActionInstanceSerializer
 	return param.MarshalObject(r, (*shadow)(&r))
 }
-func (r *BaremetalRegionalServerActionParamsBodyStart) UnmarshalJSON(data []byte) error {
+func (r *BaremetalRegionalServerActionParamsBodyStartActionInstanceSerializer) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 

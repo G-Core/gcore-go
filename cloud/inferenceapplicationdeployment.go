@@ -146,10 +146,6 @@ func (r *InferenceApplicationDeploymentService) Get(ctx context.Context, deploym
 }
 
 type InferenceApplicationDeployment struct {
-	// ID of the application deployment. The inference deployments that it created for
-	// its components show it as `managed_by.resource_id`. Null if it is not available
-	// yet.
-	ID string `json:"id" api:"required"`
 	// List of API keys for the application
 	APIKeys []string `json:"api_keys" api:"required"`
 	// Identifier of the application template from the catalog
@@ -164,7 +160,6 @@ type InferenceApplicationDeployment struct {
 	Status InferenceApplicationDeploymentStatus `json:"status" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID                      respjson.Field
 		APIKeys                 respjson.Field
 		ApplicationName         respjson.Field
 		ComponentsConfiguration respjson.Field
