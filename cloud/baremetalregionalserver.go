@@ -1515,7 +1515,7 @@ type BaremetalRegionalServerActionParams struct {
 	//
 
 	// This field is a request body variant, only one variant field can be set.
-	OfStartActionInstanceSerializer *BaremetalRegionalServerActionParamsBodyStartActionInstanceSerializer `json:",inline"`
+	OfStart *BaremetalRegionalServerActionParamsBodyStart `json:",inline"`
 	// This field is a request body variant, only one variant field can be set.
 	OfBasicBareMetalActionInstanceSerializer *BaremetalRegionalServerActionParamsBodyBasicBareMetalActionInstanceSerializer `json:",inline"`
 
@@ -1523,14 +1523,14 @@ type BaremetalRegionalServerActionParams struct {
 }
 
 func (u BaremetalRegionalServerActionParams) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfStartActionInstanceSerializer, u.OfBasicBareMetalActionInstanceSerializer)
+	return param.MarshalUnion(u, u.OfStart, u.OfBasicBareMetalActionInstanceSerializer)
 }
 func (r *BaremetalRegionalServerActionParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
 // The property Action is required.
-type BaremetalRegionalServerActionParamsBodyStartActionInstanceSerializer struct {
+type BaremetalRegionalServerActionParamsBodyStart struct {
 	// Used on start instance to activate Advanced DDoS profile
 	ActivateProfile param.Opt[bool] `json:"activate_profile,omitzero"`
 	// Instance action name
@@ -1540,11 +1540,11 @@ type BaremetalRegionalServerActionParamsBodyStartActionInstanceSerializer struct
 	paramObj
 }
 
-func (r BaremetalRegionalServerActionParamsBodyStartActionInstanceSerializer) MarshalJSON() (data []byte, err error) {
-	type shadow BaremetalRegionalServerActionParamsBodyStartActionInstanceSerializer
+func (r BaremetalRegionalServerActionParamsBodyStart) MarshalJSON() (data []byte, err error) {
+	type shadow BaremetalRegionalServerActionParamsBodyStart
 	return param.MarshalObject(r, (*shadow)(&r))
 }
-func (r *BaremetalRegionalServerActionParamsBodyStartActionInstanceSerializer) UnmarshalJSON(data []byte) error {
+func (r *BaremetalRegionalServerActionParamsBodyStart) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
