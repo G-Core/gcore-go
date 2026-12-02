@@ -1548,8 +1548,13 @@ type LoadBalancer struct {
 	//
 	// Any of "dual", "ipv4", "ipv6".
 	VipIPFamily InterfaceIPFamily `json:"vip_ip_family" api:"required"`
+	// ID of the network of the load balancer VIP port.
+	VipNetworkID string `json:"vip_network_id" api:"required" format:"uuid4"`
 	// The ID of the Virtual IP (VIP) port.
 	VipPortID string `json:"vip_port_id" api:"required" format:"uuid4"`
+	// ID of the subnet of `vip_address`. For a dual-stack load balancer, the subnet of
+	// the other address family is in `additional_vips`.
+	VipSubnetID string `json:"vip_subnet_id" api:"required" format:"uuid4"`
 	// List of VRRP IP addresses
 	VrrpIPs []LoadBalancerVrrpIP `json:"vrrp_ips" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -1578,7 +1583,9 @@ type LoadBalancer struct {
 		VipAddress            respjson.Field
 		VipFqdn               respjson.Field
 		VipIPFamily           respjson.Field
+		VipNetworkID          respjson.Field
 		VipPortID             respjson.Field
+		VipSubnetID           respjson.Field
 		VrrpIPs               respjson.Field
 		ExtraFields           map[string]respjson.Field
 		raw                   string
@@ -2099,6 +2106,8 @@ type Subnet struct {
 	DNSNameservers []string `json:"dns_nameservers" api:"required" format:"ipvanyaddress"`
 	// True if DHCP should be enabled
 	EnableDhcp bool `json:"enable_dhcp" api:"required"`
+	// True when the subnet has a gateway IP.
+	EnableGateway bool `json:"enable_gateway" api:"required"`
 	// Default GW IPv4 address, advertised in DHCP routes of this subnet. If null, no
 	// gateway is advertised by this subnet.
 	GatewayIP string `json:"gateway_ip" api:"required" format:"ipvanyaddress"`
@@ -2145,6 +2154,7 @@ type Subnet struct {
 		CreatorTaskID  respjson.Field
 		DNSNameservers respjson.Field
 		EnableDhcp     respjson.Field
+		EnableGateway  respjson.Field
 		GatewayIP      respjson.Field
 		HasRouter      respjson.Field
 		HostRoutes     respjson.Field

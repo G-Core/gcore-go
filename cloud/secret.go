@@ -167,7 +167,7 @@ type Secret struct {
 	// the secret has a payload.
 	ContentTypes map[string]string `json:"content_types" api:"required"`
 	// Datetime when the secret was created. The format is 2020-01-01T12:00:00+00:00
-	Created time.Time `json:"created" api:"required" format:"date-time"`
+	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
 	// Datetime when the secret will expire. The format is 2020-01-01T12:00:00+00:00.
 	// Null when no expiration was set.
 	Expiration time.Time `json:"expiration" api:"required" format:"date-time"`
@@ -176,13 +176,12 @@ type Secret struct {
 	Mode string `json:"mode" api:"required"`
 	// Secret name
 	Name string `json:"name" api:"required"`
-	// Secret type, base64 encoded. symmetric - Used for storing byte arrays such as
-	// keys suitable for symmetric encryption; public - Used for storing the public key
-	// of an asymmetric keypair; private - Used for storing the private key of an
-	// asymmetric keypair; passphrase - Used for storing plain text passphrases;
-	// certificate - Used for storing cryptographic certificates such as X.509
-	// certificates; opaque - Used for backwards compatibility with previous versions
-	// of the API
+	// Secret type. symmetric - Used for storing byte arrays such as keys suitable for
+	// symmetric encryption; public - Used for storing the public key of an asymmetric
+	// keypair; private - Used for storing the private key of an asymmetric keypair;
+	// passphrase - Used for storing plain text passphrases; certificate - Used for
+	// storing cryptographic certificates such as X.509 certificates; opaque - Used for
+	// backwards compatibility with previous versions of the API
 	//
 	// Any of "certificate", "opaque", "passphrase", "private", "public", "symmetric".
 	SecretType SecretSecretType `json:"secret_type" api:"required"`
@@ -194,7 +193,7 @@ type Secret struct {
 		Algorithm    respjson.Field
 		BitLength    respjson.Field
 		ContentTypes respjson.Field
-		Created      respjson.Field
+		CreatedAt    respjson.Field
 		Expiration   respjson.Field
 		Mode         respjson.Field
 		Name         respjson.Field
@@ -211,13 +210,12 @@ func (r *Secret) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Secret type, base64 encoded. symmetric - Used for storing byte arrays such as
-// keys suitable for symmetric encryption; public - Used for storing the public key
-// of an asymmetric keypair; private - Used for storing the private key of an
-// asymmetric keypair; passphrase - Used for storing plain text passphrases;
-// certificate - Used for storing cryptographic certificates such as X.509
-// certificates; opaque - Used for backwards compatibility with previous versions
-// of the API
+// Secret type. symmetric - Used for storing byte arrays such as keys suitable for
+// symmetric encryption; public - Used for storing the public key of an asymmetric
+// keypair; private - Used for storing the private key of an asymmetric keypair;
+// passphrase - Used for storing plain text passphrases; certificate - Used for
+// storing cryptographic certificates such as X.509 certificates; opaque - Used for
+// backwards compatibility with previous versions of the API
 type SecretSecretType string
 
 const (
@@ -275,7 +273,7 @@ type SecretUploadTlsCertificateParams struct {
 	Name string `json:"name" api:"required"`
 	// Secret payload.
 	Payload SecretUploadTlsCertificateParamsPayload `json:"payload,omitzero" api:"required"`
-	// Datetime when the secret will expire. Defaults to None
+	// Datetime when the secret will expire. Omit for a secret that does not expire.
 	Expiration param.Opt[time.Time] `json:"expiration,omitzero" format:"date-time"`
 	paramObj
 }

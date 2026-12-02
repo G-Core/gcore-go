@@ -95,7 +95,7 @@ func (r *SecurityGroupService) New(ctx context.Context, params SecurityGroupNewP
 //     description `system`. The cluster manages these rules. Keep them in the
 //     request without a change. A request that removes or changes one of them
 //     gets 403. A request that adds a rule with this description gets 400.
-func (r *SecurityGroupService) Update(ctx context.Context, groupID string, params SecurityGroupUpdateParams, opts ...option.RequestOption) (res *TaskIDList, err error) {
+func (r *SecurityGroupService) Update(ctx context.Context, securityGroupID string, params SecurityGroupUpdateParams, opts ...option.RequestOption) (res *TaskIDList, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
 	if err != nil {
@@ -111,11 +111,11 @@ func (r *SecurityGroupService) Update(ctx context.Context, groupID string, param
 		err = errors.New("missing required region_id parameter")
 		return nil, err
 	}
-	if groupID == "" {
-		err = errors.New("missing required group_id parameter")
+	if securityGroupID == "" {
+		err = errors.New("missing required security_group_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("cloud/v2/security_groups/%v/%v/%s", params.ProjectID.Value, params.RegionID.Value, groupID)
+	path := fmt.Sprintf("cloud/v2/security_groups/%v/%v/%s", params.ProjectID.Value, params.RegionID.Value, securityGroupID)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, params, &res, opts...)
 	return res, err
 }
@@ -334,11 +334,11 @@ type SecurityGroupRule struct {
 	PortRangeMax int64 `json:"port_range_max" api:"required"`
 	// The minimum port number in the range that is matched by the security group rule
 	PortRangeMin int64 `json:"port_range_min" api:"required"`
-	// Protocol
+	// Protocol of a security group rule.
 	//
-	// Any of "ah", "any", "dccp", "egp", "esp", "gre", "icmp", "igmp", "ipencap",
-	// "ipip", "ipv6-encap", "ipv6-frag", "ipv6-icmp", "ipv6-nonxt", "ipv6-opts",
-	// "ipv6-route", "ospf", "pgm", "rsvp", "sctp", "tcp", "udp", "udplite", "vrrp".
+	// Any of "ah", "dccp", "egp", "esp", "gre", "icmp", "igmp", "ipencap", "ipip",
+	// "ipv6-encap", "ipv6-frag", "ipv6-icmp", "ipv6-nonxt", "ipv6-opts", "ipv6-route",
+	// "ospf", "pgm", "rsvp", "sctp", "tcp", "udp", "udplite", "vrrp".
 	Protocol SecurityGroupRuleProtocol `json:"protocol" api:"required"`
 	// The remote group UUID to associate with this security group rule
 	RemoteGroupID string `json:"remote_group_id" api:"required" format:"uuid4"`
@@ -394,12 +394,11 @@ const (
 	SecurityGroupRuleEthertypeIPv6 SecurityGroupRuleEthertype = "IPv6"
 )
 
-// Protocol
+// Protocol of a security group rule.
 type SecurityGroupRuleProtocol string
 
 const (
 	SecurityGroupRuleProtocolAh        SecurityGroupRuleProtocol = "ah"
-	SecurityGroupRuleProtocolAny       SecurityGroupRuleProtocol = "any"
 	SecurityGroupRuleProtocolDccp      SecurityGroupRuleProtocol = "dccp"
 	SecurityGroupRuleProtocolEgp       SecurityGroupRuleProtocol = "egp"
 	SecurityGroupRuleProtocolEsp       SecurityGroupRuleProtocol = "esp"
@@ -471,7 +470,7 @@ type SecurityGroupNewParamsRule struct {
 	Description param.Opt[string] `json:"description,omitzero"`
 	// The remote group UUID to associate with this security group
 	RemoteGroupID param.Opt[string] `json:"remote_group_id,omitzero" format:"uuid4"`
-	// V2 protocol enum without 'any'. Use null for all protocols instead.
+	// Protocol of a security group rule.
 	//
 	// Any of "ah", "dccp", "egp", "esp", "gre", "icmp", "igmp", "ipencap", "ipip",
 	// "ipv6-encap", "ipv6-frag", "ipv6-icmp", "ipv6-nonxt", "ipv6-opts", "ipv6-route",
@@ -564,7 +563,7 @@ type SecurityGroupUpdateParamsRule struct {
 	Description param.Opt[string] `json:"description,omitzero"`
 	// The remote group UUID to associate with this security group
 	RemoteGroupID param.Opt[string] `json:"remote_group_id,omitzero" format:"uuid4"`
-	// V2 protocol enum without 'any'. Use null for all protocols instead.
+	// Protocol of a security group rule.
 	//
 	// Any of "ah", "dccp", "egp", "esp", "gre", "icmp", "igmp", "ipencap", "ipip",
 	// "ipv6-encap", "ipv6-frag", "ipv6-icmp", "ipv6-nonxt", "ipv6-opts", "ipv6-route",

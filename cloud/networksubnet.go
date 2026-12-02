@@ -202,10 +202,15 @@ type NetworkSubnetNewParams struct {
 	// creation.
 	RouterIDToConnect param.Opt[string] `json:"router_id_to_connect,omitzero" format:"uuid4"`
 	// True if the network's router should get a gateway in this subnet. Must be
-	// explicitly 'false' when `gateway_ip` is null.
+	// explicitly 'false' when the subnet has no gateway IP (`enable_gateway` is false
+	// or `gateway_ip` is null).
 	ConnectToNetworkRouter param.Opt[bool] `json:"connect_to_network_router,omitzero"`
 	// True if DHCP should be enabled
 	EnableDhcp param.Opt[bool] `json:"enable_dhcp,omitzero"`
+	// Set to false for a subnet without a gateway IP. Then omit `gateway_ip` or set it
+	// to null. Set to true for a subnet with a gateway IP. Then omit `gateway_ip` or
+	// set it to an address. If omitted, `gateway_ip` alone sets the gateway.
+	EnableGateway param.Opt[bool] `json:"enable_gateway,omitzero"`
 	// List IP addresses of DNS servers to advertise via DHCP.
 	DNSNameservers []string `json:"dns_nameservers,omitzero" format:"ipvanyaddress"`
 	// List of custom static routes to advertise via DHCP.
@@ -265,6 +270,10 @@ type NetworkSubnetUpdateParams struct {
 	Name param.Opt[string] `json:"name,omitzero"`
 	// True if DHCP should be enabled
 	EnableDhcp param.Opt[bool] `json:"enable_dhcp,omitzero"`
+	// Set to false for a subnet without a gateway IP. Then omit `gateway_ip` or set it
+	// to null. Set to true for a subnet with a gateway IP. Then omit `gateway_ip` or
+	// set it to an address. If omitted, `gateway_ip` alone sets the gateway.
+	EnableGateway param.Opt[bool] `json:"enable_gateway,omitzero"`
 	// List IP addresses of DNS servers to advertise via DHCP.
 	DNSNameservers []string `json:"dns_nameservers,omitzero" format:"ipvanyaddress"`
 	// List of custom static routes to advertise via DHCP.

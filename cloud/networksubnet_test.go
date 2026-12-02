@@ -35,6 +35,7 @@ func TestNetworkSubnetNewWithOptionalParams(t *testing.T) {
 		ConnectToNetworkRouter: gcore.Bool(true),
 		DNSNameservers:         []string{"8.8.4.4", "1.1.1.1"},
 		EnableDhcp:             gcore.Bool(true),
+		EnableGateway:          gcore.Bool(true),
 		GatewayIP:              gcore.String("192.168.10.1"),
 		HostRoutes: []cloud.NetworkSubnetNewParamsHostRoute{{
 			Destination: "10.0.3.0/24",
@@ -75,6 +76,7 @@ func TestNetworkSubnetUpdateWithOptionalParams(t *testing.T) {
 			RegionID:       gcore.Int(1),
 			DNSNameservers: []string{"8.8.4.4", "1.1.1.1"},
 			EnableDhcp:     gcore.Bool(true),
+			EnableGateway:  gcore.Bool(true),
 			GatewayIP:      gcore.String("192.168.10.1"),
 			HostRoutes: []cloud.NetworkSubnetUpdateParamsHostRoute{{
 				Destination: "10.0.3.0/24",

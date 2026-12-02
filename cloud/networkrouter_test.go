@@ -30,11 +30,9 @@ func TestNetworkRouterNewWithOptionalParams(t *testing.T) {
 		ProjectID: gcore.Int(1),
 		RegionID:  gcore.Int(1),
 		Name:      "my_wonderful_router",
-		ExternalGatewayInfo: cloud.NetworkRouterNewParamsExternalGatewayInfoUnion{
-			OfRouterExternalDefaultGwSerializer: &cloud.NetworkRouterNewParamsExternalGatewayInfoRouterExternalDefaultGwSerializer{
-				EnableSnat: gcore.Bool(true),
-				Type:       "default",
-			},
+		ExternalGatewayInfo: cloud.NetworkRouterNewParamsExternalGatewayInfo{
+			EnableSnat: gcore.Bool(true),
+			NetworkID:  gcore.String("3d1e9779-b8ad-4c8e-a1a4-0a03671f07f7"),
 		},
 		Interfaces: []cloud.NetworkRouterNewParamsInterface{{
 			SubnetID: "3ed9e2ce-f906-47fb-ba32-c25a3f63df4f",
@@ -75,7 +73,6 @@ func TestNetworkRouterUpdateWithOptionalParams(t *testing.T) {
 			ExternalGatewayInfo: cloud.NetworkRouterUpdateParamsExternalGatewayInfo{
 				NetworkID:  "d7745dcf-b302-4795-9d61-6cc52487af48",
 				EnableSnat: gcore.Bool(false),
-				Type:       "manual",
 			},
 			Name: gcore.String("my_renamed_router"),
 			Routes: []cloud.NetworkRouterUpdateParamsRoute{{

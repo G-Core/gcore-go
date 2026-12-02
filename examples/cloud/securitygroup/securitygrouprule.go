@@ -43,13 +43,13 @@ func replaceSecurityGroupRule(client *gcore.Client, ruleID, groupID string) stri
 	httpsDesc := "Allow HTTPS traffic"
 
 	rule, err := client.Cloud.SecurityGroups.Rules.Replace(context.Background(), ruleID, cloud.SecurityGroupRuleReplaceParams{
-		Direction:       cloud.SecurityGroupRuleReplaceParamsDirectionIngress,
-		Protocol:        cloud.SecurityGroupRuleReplaceParamsProtocolTcp,
-		Ethertype:       cloud.SecurityGroupRuleReplaceParamsEthertypeIPv4,
-		PortRangeMin:    gcore.Int(httpsPort),
-		PortRangeMax:    gcore.Int(httpsPort),
-		RemoteIPPrefix:  gcore.String(remoteIP),
-		Description:     gcore.String(httpsDesc),
+		Direction:      cloud.SecurityGroupRuleReplaceParamsDirectionIngress,
+		Protocol:       cloud.SecurityGroupRuleReplaceParamsProtocolTcp,
+		Ethertype:      cloud.SecurityGroupRuleReplaceParamsEthertypeIPv4,
+		PortRangeMin:   gcore.Int(httpsPort),
+		PortRangeMax:   gcore.Int(httpsPort),
+		RemoteIPPrefix: gcore.String(remoteIP),
+		Description:    gcore.String(httpsDesc),
 	})
 	if err != nil {
 		log.Fatalf("Error replacing security group rule: %v", err)
@@ -65,7 +65,7 @@ func deleteSecurityGroupRule(client *gcore.Client, ruleID, groupID string) {
 	fmt.Println("\n=== DELETE SECURITY GROUP RULE ===")
 
 	err := client.Cloud.SecurityGroups.Rules.DeleteAndPoll(context.Background(), ruleID, cloud.SecurityGroupRuleDeleteParams{
-		GroupID: groupID,
+		SecurityGroupID: groupID,
 	})
 	if err != nil {
 		log.Fatalf("Error deleting security group rule: %v", err)

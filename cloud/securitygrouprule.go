@@ -43,7 +43,7 @@ func NewSecurityGroupRuleService(opts ...option.RequestOption) (r SecurityGroupR
 // In a security group of a Kubernetes cluster, the description `system` marks the
 // rules that the cluster manages. A request that adds a rule with this description
 // gets 400.
-func (r *SecurityGroupRuleService) New(ctx context.Context, groupID string, params SecurityGroupRuleNewParams, opts ...option.RequestOption) (res *TaskIDList, err error) {
+func (r *SecurityGroupRuleService) New(ctx context.Context, securityGroupID string, params SecurityGroupRuleNewParams, opts ...option.RequestOption) (res *TaskIDList, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
 	if err != nil {
@@ -59,11 +59,11 @@ func (r *SecurityGroupRuleService) New(ctx context.Context, groupID string, para
 		err = errors.New("missing required region_id parameter")
 		return nil, err
 	}
-	if groupID == "" {
-		err = errors.New("missing required group_id parameter")
+	if securityGroupID == "" {
+		err = errors.New("missing required security_group_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("cloud/v2/security_groups/%v/%v/%s/rules", params.ProjectID.Value, params.RegionID.Value, groupID)
+	path := fmt.Sprintf("cloud/v2/security_groups/%v/%v/%s/rules", params.ProjectID.Value, params.RegionID.Value, securityGroupID)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
@@ -90,15 +90,15 @@ func (r *SecurityGroupRuleService) Delete(ctx context.Context, ruleID string, bo
 		err = errors.New("missing required region_id parameter")
 		return nil, err
 	}
-	if body.GroupID == "" {
-		err = errors.New("missing required group_id parameter")
+	if body.SecurityGroupID == "" {
+		err = errors.New("missing required security_group_id parameter")
 		return nil, err
 	}
 	if ruleID == "" {
 		err = errors.New("missing required rule_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("cloud/v2/security_groups/%v/%v/%s/rules/%s", body.ProjectID.Value, body.RegionID.Value, body.GroupID, ruleID)
+	path := fmt.Sprintf("cloud/v2/security_groups/%v/%v/%s/rules/%s", body.ProjectID.Value, body.RegionID.Value, body.SecurityGroupID, ruleID)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, &res, opts...)
 	return res, err
 }
@@ -155,7 +155,7 @@ type SecurityGroupRuleNewParams struct {
 	Description param.Opt[string] `json:"description,omitzero"`
 	// The remote group UUID to associate with this security group
 	RemoteGroupID param.Opt[string] `json:"remote_group_id,omitzero" format:"uuid4"`
-	// V2 protocol enum without 'any'. Use null for all protocols instead.
+	// Protocol of a security group rule.
 	//
 	// Any of "ah", "dccp", "egp", "esp", "gre", "icmp", "igmp", "ipencap", "ipip",
 	// "ipv6-encap", "ipv6-frag", "ipv6-icmp", "ipv6-nonxt", "ipv6-opts", "ipv6-route",
@@ -192,7 +192,7 @@ const (
 	SecurityGroupRuleNewParamsEthertypeIPv6 SecurityGroupRuleNewParamsEthertype = "IPv6"
 )
 
-// V2 protocol enum without 'any'. Use null for all protocols instead.
+// Protocol of a security group rule.
 type SecurityGroupRuleNewParamsProtocol string
 
 const (
@@ -227,7 +227,7 @@ type SecurityGroupRuleDeleteParams struct {
 	// Region ID
 	RegionID param.Opt[int64] `path:"region_id,omitzero" api:"required" json:"-"`
 	// Security group ID
-	GroupID string `path:"group_id" api:"required" format:"uuid4" json:"-"`
+	SecurityGroupID string `path:"security_group_id" api:"required" format:"uuid4" json:"-"`
 	paramObj
 }
 

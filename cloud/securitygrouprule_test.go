@@ -67,9 +67,9 @@ func TestSecurityGroupRuleDelete(t *testing.T) {
 		context.TODO(),
 		"00000000-0000-4000-8000-000000000000",
 		cloud.SecurityGroupRuleDeleteParams{
-			ProjectID: gcore.Int(1),
-			RegionID:  gcore.Int(1),
-			GroupID:   "00000000-0000-4000-8000-000000000000",
+			ProjectID:       gcore.Int(1),
+			RegionID:        gcore.Int(1),
+			SecurityGroupID: "00000000-0000-4000-8000-000000000000",
 		},
 	)
 	if err != nil {

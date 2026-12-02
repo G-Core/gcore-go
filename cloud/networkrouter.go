@@ -389,11 +389,9 @@ type NetworkRouterNewParams struct {
 	RegionID param.Opt[int64] `path:"region_id,omitzero" api:"required" json:"-"`
 	// name of router
 	Name string `json:"name" api:"required"`
-	// External gateway configuration. Use type 'default' to let the platform
-	// automatically select the external network, or type 'manual' to specify a
-	// particular external network via `network_id`. If omitted, the router is created
-	// without an external gateway.
-	ExternalGatewayInfo NetworkRouterNewParamsExternalGatewayInfoUnion `json:"external_gateway_info,omitzero"`
+	// External gateway configuration. Omit `network_id` to let the platform select the
+	// external network. If omitted, the router is created without an external gateway.
+	ExternalGatewayInfo NetworkRouterNewParamsExternalGatewayInfo `json:"external_gateway_info,omitzero"`
 	// List of interfaces to attach to router immediately after creation.
 	Interfaces []NetworkRouterNewParamsInterface `json:"interfaces,omitzero"`
 	// List of custom routes.
@@ -409,118 +407,30 @@ func (r *NetworkRouterNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Only one field can be non-zero.
-//
-// Use [param.IsOmitted] to confirm if a field is set.
-type NetworkRouterNewParamsExternalGatewayInfoUnion struct {
-	OfRouterExternalManualGwSerializer  *NetworkRouterNewParamsExternalGatewayInfoRouterExternalManualGwSerializer  `json:",omitzero,inline"`
-	OfRouterExternalDefaultGwSerializer *NetworkRouterNewParamsExternalGatewayInfoRouterExternalDefaultGwSerializer `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u NetworkRouterNewParamsExternalGatewayInfoUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfRouterExternalManualGwSerializer, u.OfRouterExternalDefaultGwSerializer)
-}
-func (u *NetworkRouterNewParamsExternalGatewayInfoUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *NetworkRouterNewParamsExternalGatewayInfoUnion) asAny() any {
-	if !param.IsOmitted(u.OfRouterExternalManualGwSerializer) {
-		return u.OfRouterExternalManualGwSerializer
-	} else if !param.IsOmitted(u.OfRouterExternalDefaultGwSerializer) {
-		return u.OfRouterExternalDefaultGwSerializer
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u NetworkRouterNewParamsExternalGatewayInfoUnion) GetNetworkID() *string {
-	if vt := u.OfRouterExternalManualGwSerializer; vt != nil {
-		return &vt.NetworkID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u NetworkRouterNewParamsExternalGatewayInfoUnion) GetEnableSnat() *bool {
-	if vt := u.OfRouterExternalManualGwSerializer; vt != nil && vt.EnableSnat.Valid() {
-		return &vt.EnableSnat.Value
-	} else if vt := u.OfRouterExternalDefaultGwSerializer; vt != nil && vt.EnableSnat.Valid() {
-		return &vt.EnableSnat.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u NetworkRouterNewParamsExternalGatewayInfoUnion) GetType() *string {
-	if vt := u.OfRouterExternalManualGwSerializer; vt != nil {
-		return (*string)(&vt.Type)
-	} else if vt := u.OfRouterExternalDefaultGwSerializer; vt != nil {
-		return (*string)(&vt.Type)
-	}
-	return nil
-}
-
-// The property NetworkID is required.
-type NetworkRouterNewParamsExternalGatewayInfoRouterExternalManualGwSerializer struct {
-	// ID of the external network to connect the router to.
-	NetworkID string `json:"network_id" api:"required" format:"uuid4"`
+// External gateway configuration. Omit `network_id` to let the platform select the
+// external network. If omitted, the router is created without an external gateway.
+type NetworkRouterNewParamsExternalGatewayInfo struct {
 	// Is SNAT enabled. Defaults to true.
 	EnableSnat param.Opt[bool] `json:"enable_snat,omitzero"`
-	// Gateway type. Use 'manual' to explicitly specify which external network the
-	// router connects to via `network_id`. Required for PATCH/update operations.
-	//
-	// Any of "manual".
-	Type string `json:"type,omitzero"`
+	// ID of the external network to connect the router to. If omitted, the platform
+	// selects one.
+	NetworkID param.Opt[string] `json:"network_id,omitzero" format:"uuid4"`
 	paramObj
 }
 
-func (r NetworkRouterNewParamsExternalGatewayInfoRouterExternalManualGwSerializer) MarshalJSON() (data []byte, err error) {
-	type shadow NetworkRouterNewParamsExternalGatewayInfoRouterExternalManualGwSerializer
+func (r NetworkRouterNewParamsExternalGatewayInfo) MarshalJSON() (data []byte, err error) {
+	type shadow NetworkRouterNewParamsExternalGatewayInfo
 	return param.MarshalObject(r, (*shadow)(&r))
 }
-func (r *NetworkRouterNewParamsExternalGatewayInfoRouterExternalManualGwSerializer) UnmarshalJSON(data []byte) error {
+func (r *NetworkRouterNewParamsExternalGatewayInfo) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
-}
-
-func init() {
-	apijson.RegisterFieldValidator[NetworkRouterNewParamsExternalGatewayInfoRouterExternalManualGwSerializer](
-		"type", "manual",
-	)
-}
-
-type NetworkRouterNewParamsExternalGatewayInfoRouterExternalDefaultGwSerializer struct {
-	// Is SNAT enabled. Defaults to true.
-	EnableSnat param.Opt[bool] `json:"enable_snat,omitzero"`
-	// Gateway type. Use 'default' to let the platform automatically select the
-	// external network for the router's region. No `network_id` is needed. Only valid
-	// on create.
-	//
-	// Any of "default".
-	Type string `json:"type,omitzero"`
-	paramObj
-}
-
-func (r NetworkRouterNewParamsExternalGatewayInfoRouterExternalDefaultGwSerializer) MarshalJSON() (data []byte, err error) {
-	type shadow NetworkRouterNewParamsExternalGatewayInfoRouterExternalDefaultGwSerializer
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *NetworkRouterNewParamsExternalGatewayInfoRouterExternalDefaultGwSerializer) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func init() {
-	apijson.RegisterFieldValidator[NetworkRouterNewParamsExternalGatewayInfoRouterExternalDefaultGwSerializer](
-		"type", "default",
-	)
 }
 
 // The property SubnetID is required.
 type NetworkRouterNewParamsInterface struct {
 	// id of the subnet to attach to.
 	SubnetID string `json:"subnet_id" api:"required" format:"uuid4"`
-	// must be 'subnet'.
+	// Interface type. `subnet`: attach the router to the subnet `subnet_id`.
 	//
 	// Any of "subnet".
 	Type string `json:"type,omitzero"`
@@ -566,9 +476,7 @@ type NetworkRouterUpdateParams struct {
 	RegionID param.Opt[int64] `path:"region_id,omitzero" api:"required" json:"-"`
 	// New name of router
 	Name param.Opt[string] `json:"name,omitzero"`
-	// New external gateway configuration. Only type 'manual' is accepted on update, so
-	// you must provide the `network_id` of the external network. Set to null to remove
-	// the external gateway.
+	// New external gateway configuration. Set to null to remove the external gateway.
 	ExternalGatewayInfo NetworkRouterUpdateParamsExternalGatewayInfo `json:"external_gateway_info,omitzero"`
 	// List of custom routes.
 	Routes []NetworkRouterUpdateParamsRoute `json:"routes,omitzero"`
@@ -583,9 +491,7 @@ func (r *NetworkRouterUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// New external gateway configuration. Only type 'manual' is accepted on update, so
-// you must provide the `network_id` of the external network. Set to null to remove
-// the external gateway.
+// New external gateway configuration. Set to null to remove the external gateway.
 //
 // The property NetworkID is required.
 type NetworkRouterUpdateParamsExternalGatewayInfo struct {
@@ -593,11 +499,6 @@ type NetworkRouterUpdateParamsExternalGatewayInfo struct {
 	NetworkID string `json:"network_id" api:"required" format:"uuid4"`
 	// Is SNAT enabled. Defaults to true.
 	EnableSnat param.Opt[bool] `json:"enable_snat,omitzero"`
-	// Gateway type. Use 'manual' to explicitly specify which external network the
-	// router connects to via `network_id`. Required for PATCH/update operations.
-	//
-	// Any of "manual".
-	Type string `json:"type,omitzero"`
 	paramObj
 }
 
@@ -607,12 +508,6 @@ func (r NetworkRouterUpdateParamsExternalGatewayInfo) MarshalJSON() (data []byte
 }
 func (r *NetworkRouterUpdateParamsExternalGatewayInfo) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
-}
-
-func init() {
-	apijson.RegisterFieldValidator[NetworkRouterUpdateParamsExternalGatewayInfo](
-		"type", "manual",
-	)
 }
 
 // The properties Destination, Nexthop are required.

@@ -863,9 +863,10 @@ type LoadBalancerListenerDetail struct {
 	// ID of the default pool of the listener. The value is null if the listener has no
 	// default pool.
 	DefaultPoolID string `json:"default_pool_id" api:"required" format:"uuid4"`
-	// Dictionary of additional header insertion into HTTP headers. Only used with HTTP
-	// and `TERMINATED_HTTPS` protocols.
-	InsertHeaders map[string]any `json:"insert_headers" api:"required"`
+	// Headers that the load balancer adds to the HTTP requests. The key is the header
+	// name. The value is `true` when the load balancer adds the header and `false`
+	// when it does not. Only for the HTTP and `TERMINATED_HTTPS` protocols.
+	InsertHeaders map[string]string `json:"insert_headers" api:"required"`
 	// The value is true if the listener adds all three headers: X-Forwarded-For,
 	// X-Forwarded-Port and X-Forwarded-Proto. Only HTTP and `TERMINATED_HTTPS`
 	// listeners can add these headers.
@@ -878,7 +879,7 @@ type LoadBalancerListenerDetail struct {
 	//
 	// Any of "DEGRADED", "DRAINING", "ERROR", "NO_MONITOR", "OFFLINE", "ONLINE".
 	OperatingStatus LoadBalancerOperatingStatus `json:"operating_status" api:"required"`
-	// Number of pools (for UI)
+	// Number of pools
 	PoolCount int64 `json:"pool_count" api:"required"`
 	// Load balancer protocol
 	//
@@ -1669,10 +1670,9 @@ type LoadBalancerNewParams struct {
 	// Logging configuration
 	Logging LoadBalancerNewParamsLogging `json:"logging,omitzero"`
 	// Preferred option to establish connectivity between load balancer and its pools
-	// members. L2 provides best performance, L3 provides less IPs usage. It is taking
-	// effect only if `instance_id` + `ip_address` is provided, not `subnet_id` +
-	// `ip_address`, because we're considering this as intentional `subnet_id`
-	// specification.
+	// members. L2 provides best performance, L3 provides less IPs usage. Applies to
+	// the pool members that have `instance_id` and `address`. A pool member that has
+	// `subnet_id` always uses that subnet.
 	//
 	// Any of "L2", "L3".
 	PreferredConnectivity LoadBalancerMemberConnectivity `json:"preferred_connectivity,omitzero"`
@@ -1827,15 +1827,13 @@ type LoadBalancerNewParamsListener struct {
 	// Add headers X-Forwarded-For, X-Forwarded-Port, X-Forwarded-Proto to requests.
 	// Only used with HTTP or `TERMINATED_HTTPS` protocols.
 	InsertXForwarded param.Opt[bool] `json:"insert_x_forwarded,omitzero"`
+	// ID of the secret where PKCS12 file is stored for `TERMINATED_HTTPS` or
+	// PROMETHEUS listener
+	SecretID param.Opt[string] `json:"secret_id,omitzero" format:"uuid4"`
 	// Network CIDRs from which service will be accessible. Order-insensitive.
 	AllowedCidrs []string `json:"allowed_cidrs,omitzero" format:"ipvanynetwork"`
 	// Member pools
 	Pools []LoadBalancerNewParamsListenerPool `json:"pools,omitzero"`
-	// ID of the secret where PKCS12 file is stored for `TERMINATED_HTTPS` or
-	// PROMETHEUS listener
-	//
-	// Any of "".
-	SecretID string `json:"secret_id,omitzero"`
 	// List of secrets IDs containing PKCS12 format certificate/key bundles for
 	// `TERMINATED_HTTPS` or PROMETHEUS listeners
 	SniSecretID []string `json:"sni_secret_id,omitzero" format:"uuid4"`
@@ -1850,12 +1848,6 @@ func (r LoadBalancerNewParamsListener) MarshalJSON() (data []byte, err error) {
 }
 func (r *LoadBalancerNewParamsListener) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
-}
-
-func init() {
-	apijson.RegisterFieldValidator[LoadBalancerNewParamsListener](
-		"secret_id", "",
-	)
 }
 
 // The properties LbAlgorithm, Name, Protocol are required.

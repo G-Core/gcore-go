@@ -587,7 +587,8 @@ func init() {
 type VolumeNewParamsBodySnapshot struct {
 	// Volume name
 	Name string `json:"name" api:"required"`
-	// Snapshot ID
+	// ID of the source snapshot used to create the volume. Required when `source` is
+	// `snapshot`.
 	SnapshotID string `json:"snapshot_id" api:"required" format:"uuid4"`
 	// Block device attachment tag (not exposed in the user tags). Only used in
 	// conjunction with `instance_id_to_attach_to`

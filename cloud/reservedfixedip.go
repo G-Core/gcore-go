@@ -393,7 +393,11 @@ type ReservedFixedIPNewParamsBodyExternal struct {
 	//
 	// Any of "dual", "ipv4", "ipv6".
 	IPFamily InterfaceIPFamily `json:"ip_family,omitzero"`
-	// Must be 'external'
+	// Type of the reserved fixed IP. `external`: the platform selects an address in a
+	// public network. `subnet`: an address in the subnet `subnet_id`. `any_subnet`: an
+	// address in a subnet of the network `network_id`. `ip_address`: the address
+	// `ip_address` in the network `network_id`. `port`: the address of the port
+	// `port_id`.
 	//
 	// This field can be elided, and will marshal its zero value as "external".
 	Type constant.External `json:"type" default:"external"`
@@ -414,7 +418,11 @@ type ReservedFixedIPNewParamsBodySubnet struct {
 	SubnetID string `json:"subnet_id" api:"required" format:"uuid4"`
 	// If reserved fixed IP is a VIP
 	IsVip param.Opt[bool] `json:"is_vip,omitzero"`
-	// Must be 'subnet'.
+	// Type of the reserved fixed IP. `external`: the platform selects an address in a
+	// public network. `subnet`: an address in the subnet `subnet_id`. `any_subnet`: an
+	// address in a subnet of the network `network_id`. `ip_address`: the address
+	// `ip_address` in the network `network_id`. `port`: the address of the port
+	// `port_id`.
 	//
 	// This field can be elided, and will marshal its zero value as "subnet".
 	Type constant.Subnet `json:"type" default:"subnet"`
@@ -439,7 +447,11 @@ type ReservedFixedIPNewParamsBodyAnySubnet struct {
 	//
 	// Any of "dual", "ipv4", "ipv6".
 	IPFamily InterfaceIPFamily `json:"ip_family,omitzero"`
-	// Must be 'any_subnet'.
+	// Type of the reserved fixed IP. `external`: the platform selects an address in a
+	// public network. `subnet`: an address in the subnet `subnet_id`. `any_subnet`: an
+	// address in a subnet of the network `network_id`. `ip_address`: the address
+	// `ip_address` in the network `network_id`. `port`: the address of the port
+	// `port_id`.
 	//
 	// This field can be elided, and will marshal its zero value as "any_subnet".
 	Type constant.AnySubnet `json:"type" default:"any_subnet"`
@@ -462,7 +474,11 @@ type ReservedFixedIPNewParamsBodyIPAddress struct {
 	NetworkID string `json:"network_id" api:"required" format:"uuid4"`
 	// If reserved fixed IP is a VIP
 	IsVip param.Opt[bool] `json:"is_vip,omitzero"`
-	// Must be 'ip_address'.
+	// Type of the reserved fixed IP. `external`: the platform selects an address in a
+	// public network. `subnet`: an address in the subnet `subnet_id`. `any_subnet`: an
+	// address in a subnet of the network `network_id`. `ip_address`: the address
+	// `ip_address` in the network `network_id`. `port`: the address of the port
+	// `port_id`.
 	//
 	// This field can be elided, and will marshal its zero value as "ip_address".
 	Type constant.IPAddress `json:"type" default:"ip_address"`
@@ -482,7 +498,11 @@ type ReservedFixedIPNewParamsBodyPort struct {
 	// Port ID to make a reserved fixed IP (for example, `vip_port_id` of the Load
 	// Balancer entity).
 	PortID string `json:"port_id" api:"required" format:"uuid4"`
-	// Must be 'port'.
+	// Type of the reserved fixed IP. `external`: the platform selects an address in a
+	// public network. `subnet`: an address in the subnet `subnet_id`. `any_subnet`: an
+	// address in a subnet of the network `network_id`. `ip_address`: the address
+	// `ip_address` in the network `network_id`. `port`: the address of the port
+	// `port_id`.
 	//
 	// This field can be elided, and will marshal its zero value as "port".
 	Type constant.Port `json:"type" default:"port"`

@@ -610,7 +610,7 @@ var andPollMethods = []struct {
 		return err
 	}},
 	{"SecurityGroupRule.DeleteAndPoll", func(ctx context.Context, client gcore.Client) error {
-		return client.Cloud.SecurityGroups.Rules.DeleteAndPoll(ctx, "id", cloud.SecurityGroupRuleDeleteParams{GroupID: "id"})
+		return client.Cloud.SecurityGroups.Rules.DeleteAndPoll(ctx, "id", cloud.SecurityGroupRuleDeleteParams{SecurityGroupID: "id"})
 	}},
 	{"SecurityGroupRule.NewAndPoll", func(ctx context.Context, client gcore.Client) error {
 		_, err := client.Cloud.SecurityGroups.Rules.NewAndPoll(ctx, "id", cloud.SecurityGroupRuleNewParams{})

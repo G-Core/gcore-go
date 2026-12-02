@@ -210,7 +210,9 @@ func (r *LoadBalancerL7PolicyNewParams) UnmarshalJSON(data []byte) error {
 type LoadBalancerL7PolicyNewParamsBodyRedirectToURL struct {
 	// Listener ID
 	ListenerID string `json:"listener_id" api:"required"`
-	// Requests matching this policy will be redirected to this URL.
+	// Requests matching this policy will be redirected to this URL. Percent-encode
+	// spaces, control characters, quotation marks, apostrophes, number signs (#) and
+	// backslashes.
 	RedirectURL string `json:"redirect_url" api:"required"`
 	// Human-readable name of the policy
 	Name param.Opt[string] `json:"name,omitzero"`
@@ -250,6 +252,8 @@ type LoadBalancerL7PolicyNewParamsBodyRedirectPrefix struct {
 	// Listener ID
 	ListenerID string `json:"listener_id" api:"required"`
 	// Requests matching this policy will be redirected to this Prefix URL.
+	// Percent-encode spaces, control characters, quotation marks, apostrophes, number
+	// signs (#) and backslashes.
 	RedirectPrefix string `json:"redirect_prefix" api:"required"`
 	// Human-readable name of the policy
 	Name param.Opt[string] `json:"name,omitzero"`
@@ -368,7 +372,8 @@ func (r *LoadBalancerL7PolicyUpdateParams) UnmarshalJSON(data []byte) error {
 // The properties Action, RedirectURL are required.
 type LoadBalancerL7PolicyUpdateParamsBodyRedirectToURL struct {
 	// Requests matching this policy will be redirected to this URL. Only valid if
-	// action is `REDIRECT_TO_URL`.
+	// action is `REDIRECT_TO_URL`. Percent-encode spaces, control characters,
+	// quotation marks, apostrophes, number signs (#) and backslashes.
 	RedirectURL string `json:"redirect_url" api:"required"`
 	// Human-readable name of the policy
 	Name param.Opt[string] `json:"name,omitzero"`
@@ -406,6 +411,8 @@ func init() {
 // The properties Action, RedirectPrefix are required.
 type LoadBalancerL7PolicyUpdateParamsBodyRedirectPrefix struct {
 	// Requests matching this policy will be redirected to this Prefix URL.
+	// Percent-encode spaces, control characters, quotation marks, apostrophes, number
+	// signs (#) and backslashes.
 	RedirectPrefix string `json:"redirect_prefix" api:"required"`
 	// Human-readable name of the policy
 	Name param.Opt[string] `json:"name,omitzero"`

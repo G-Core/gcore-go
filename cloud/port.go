@@ -188,7 +188,9 @@ func (r *PortService) New(ctx context.Context, params PortNewParams, opts ...opt
 //     in that subnet, in the order the port reports them, so a shorter list releases
 //     the addresses at the end of that order. A request can replace all current
 //     addresses. A port an instance holds takes its addresses from one subnet per IP
-//     version, because the guest reaches one address range per version
+//     version, because the guest reaches one address range per version. A reserved
+//     fixed IP takes one address of each IP version, except on a dedicated public
+//     network
 //
 // **Public network:** port security and allowed address pairs cannot be changed on
 // ports in the region's public network. IP assignments can. To add an address
@@ -717,7 +719,8 @@ type PortUpdateParams struct {
 	// port's network, and a port an instance holds supports one subnet per IP version.
 	// An entry without `ip_address` keeps an address the port already has in that
 	// subnet, in the order the port reports them, or takes a free one when the port
-	// has none. Addresses that no entry keeps are released.
+	// has none. Addresses that no entry keeps are released. A reserved fixed IP takes
+	// one address of each IP version, except on a dedicated public network.
 	IPAssignments []IPAssignmentRequestParam `json:"ip_assignments,omitzero"`
 	// List of security group IDs. Replaces the full set of security groups attached to
 	// the port. Send `[]` to detach all groups; omit the field to leave existing
