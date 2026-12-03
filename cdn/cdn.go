@@ -376,12 +376,9 @@ func (r *CDNAccount) UnmarshalJSON(data []byte) error {
 
 // Information about the CDN service status.
 type CDNAccountService struct {
-	// Defines whether the CDN service is activated.
+	// **Deprecated.** Always `true`. Use `status` to check the CDN service state.
 	//
-	// Possible values:
-	//
-	// - **true** - Service is activated.
-	// - **false** - Service is not activated.
+	// Deprecated: deprecated
 	Enabled bool `json:"enabled"`
 	// CDN service status.
 	//
@@ -391,10 +388,10 @@ type CDNAccountService struct {
 	//   - **trial** - Free trial is in progress.
 	//   - **trialend** - Free trial has ended and CDN service is stopped. All CDN
 	//     resources are suspended.
-	//   - **activating** - CDN service is being activated. It can take up to 15 minutes.
 	//   - **active** - CDN service is active.
 	//   - **paused** - CDN service is stopped. All CDN resources are suspended.
-	//   - **deleted** - CDN service is stopped. All CDN resources are deleted.
+	//   - **deleted** - CDN service is stopped. All CDN resources are deleted and cannot
+	//     be viewed or changed.
 	Status string `json:"status"`
 	// Date of the last CDN service status update (ISO 8601/RFC 3339 format, UTC.)
 	Updated string `json:"updated"`
