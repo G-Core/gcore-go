@@ -2086,6 +2086,69 @@ func wantRegionalServerJSON(t *testing.T, raw []byte) {
 // floating IP it returns, and the errors for a failed task or an empty task
 // list. The floating IP GET must use the region of the task (76), not the
 // region of the client (1).
+// TestPortAndPollRejectsDryRun checks that UpdateAndPoll and DeleteAndPoll refuse a dry run before they send
+// any request. DryRun in the params and a dry_run query option both make a dry run
+func TestPortAndPollRejectsDryRun(t *testing.T) {
+	type invokeFunc func(ctx context.Context, client gcore.Client, dryRun param.Opt[bool], opts ...option.RequestOption) error
+	helpers := []struct {
+		name      string
+		rawMethod string
+		invoke    invokeFunc
+	}{
+		{"UpdateAndPoll", "Update", func(ctx context.Context, client gcore.Client, dryRun param.Opt[bool], opts ...option.RequestOption) error {
+			_, err := client.Cloud.Ports.UpdateAndPoll(ctx, andPollCreatedID, cloud.PortUpdateParams{DryRun: dryRun}, opts...)
+			return err
+		}},
+		{"DeleteAndPoll", "Delete", func(ctx context.Context, client gcore.Client, dryRun param.Opt[bool], opts ...option.RequestOption) error {
+			return client.Cloud.Ports.DeleteAndPoll(ctx, andPollCreatedID, cloud.PortDeleteParams{DryRun: dryRun}, opts...)
+		}},
+	}
+	dryRuns := []struct {
+		name       string
+		dryRun     param.Opt[bool]
+		clientOpts []option.RequestOption
+		callOpts   []option.RequestOption
+	}{
+		{name: "DryRun true", dryRun: gcore.Bool(true)},
+		{name: "query option", callOpts: []option.RequestOption{option.WithQuery("dry_run", "true")}},
+		{name: "query option overrides DryRun false", dryRun: gcore.Bool(false), callOpts: []option.RequestOption{option.WithQuery("dry_run", "true")}},
+		{name: "added query value", dryRun: gcore.Bool(false), callOpts: []option.RequestOption{option.WithQueryAdd("dry_run", "1")}},
+		{name: "client query option", clientOpts: []option.RequestOption{option.WithQuery("dry_run", "True")}},
+	}
+	for _, helper := range helpers {
+		for _, dryRun := range dryRuns {
+			t.Run(helper.name+"/"+dryRun.name, func(t *testing.T) {
+				var requests requestLog
+				server := newTaskFlowServer(taskFlowConfig{requests: &requests})
+				defer server.Close()
+
+				err := helper.invoke(context.Background(), newTaskFlowClient(server, dryRun.clientOpts...), dryRun.dryRun, dryRun.callOpts...)
+				if err == nil || !strings.Contains(err.Error(), "DryRun") || !strings.Contains(err.Error(), "use "+helper.rawMethod+" instead") {
+					t.Fatalf("err = %v, want the dry run error that names %s", err, helper.rawMethod)
+				}
+				if got := requests.all(); len(got) != 0 {
+					t.Errorf("requests = %q, want none", got)
+				}
+			})
+		}
+
+		// a false dry_run query is a real request, so the helper sends it
+		t.Run(helper.name+"/false query value", func(t *testing.T) {
+			var requests requestLog
+			server := newTaskFlowServer(taskFlowConfig{requests: &requests, resource: map[string]any{"id": andPollCreatedID}})
+			defer server.Close()
+
+			err := helper.invoke(context.Background(), newTaskFlowClient(server), gcore.Bool(false), option.WithQuery("dry_run", "false"))
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if got := requests.all(); len(got) < 2 || got[1] != "GET /cloud/v1/tasks/task-1" {
+				t.Errorf("requests = %q, want the mutation and a task poll", got)
+			}
+		})
+	}
+}
+
 func TestPortConvertAndPoll(t *testing.T) {
 	const (
 		convertReq = "POST /cloud/v1/projects/1/ports/" + andPollCreatedID + "/convert"

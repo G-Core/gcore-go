@@ -71,6 +71,7 @@ func TestPortUpdateWithOptionalParams(t *testing.T) {
 		"1f0ca628-a73b-42c0-bdac-7b10d023e097",
 		cloud.PortUpdateParams{
 			ProjectID: gcore.Int(1),
+			DryRun:    gcore.Bool(true),
 			AllowedAddressPairs: []cloud.PortUpdateParamsAllowedAddressPair{{
 				IPAddress: "192.168.123.20",
 			}, {
@@ -169,7 +170,7 @@ func TestPortListWithOptionalParams(t *testing.T) {
 	}
 }
 
-func TestPortDelete(t *testing.T) {
+func TestPortDeleteWithOptionalParams(t *testing.T) {
 	baseURL := "http://localhost:4010"
 	if envURL, ok := os.LookupEnv("TEST_API_BASE_URL"); ok {
 		baseURL = envURL
@@ -186,6 +187,7 @@ func TestPortDelete(t *testing.T) {
 		"1f0ca628-a73b-42c0-bdac-7b10d023e097",
 		cloud.PortDeleteParams{
 			ProjectID: gcore.Int(1),
+			DryRun:    gcore.Bool(true),
 		},
 	)
 	if err != nil {

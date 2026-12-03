@@ -64,8 +64,15 @@ func (r *PortService) NewAndPoll(ctx context.Context, params PortNewParams, opts
 // returns the port at once.
 //
 // After the task, the method calls Get once and returns its result or error.
+//
+// UpdateAndPoll does not support dry runs, because a dry run creates no task. With DryRun set to true, or with
+// a dry_run query option, it returns an error and sends no request. Use the [PortService.Update] method for a
+// dry run.
 func (r *PortService) UpdateAndPoll(ctx context.Context, portID string, params PortUpdateParams, opts ...option.RequestOption) (res *Port, err error) {
 	allOpts := slices.Concat(r.Options, opts)
+	if _, err = preparePoll("UpdateAndPoll", "Update", params.DryRun, params, allOpts); err != nil {
+		return
+	}
 	svc := NewPortService()
 	// Exclude WithResponseBodyInto for the action (Update returns TaskIDList, must deserialize properly)
 	resource, err := svc.Update(ctx, portID, params, requestconfig.ExcludeResponseBodyInto(allOpts...)...)
@@ -98,8 +105,15 @@ func (r *PortService) UpdateAndPoll(ctx context.Context, portID string, params P
 
 // DeleteAndPoll deletes a port and waits for the first task. Use the [TaskService.Poll] method if you need
 // to wait for all tasks.
+//
+// DeleteAndPoll does not support dry runs, because a dry run creates no task. With DryRun set to true, or with
+// a dry_run query option, it returns an error and sends no request. Use the [PortService.Delete] method for a
+// dry run.
 func (r *PortService) DeleteAndPoll(ctx context.Context, portID string, params PortDeleteParams, opts ...option.RequestOption) error {
-	// Exclude WithResponseBodyInto for the action (Delete returns TaskIDList, must deserialize properly)
+	if _, err := preparePoll("DeleteAndPoll", "Delete", params.DryRun, params, slices.Concat(r.Options, opts)); err != nil {
+		return err
+	}
+	// Exclude WithResponseBodyInto for the action (Delete returns PortDeleteResponse, must deserialize properly)
 	actionOpts := requestconfig.ExcludeResponseBodyInto(opts...)
 	resource, err := r.Delete(ctx, portID, params, actionOpts...)
 	if err != nil {

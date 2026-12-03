@@ -205,6 +205,10 @@ func (r *PortService) New(ctx context.Context, params PortNewParams, opts ...opt
 // allowed address pair must name one address and the MAC address of a port of the
 // same project, and a range is not allowed. A network that no other client uses
 // keeps the rules of an own network.
+//
+// With `?dry_run=true` the request runs every check and changes nothing. The
+// response holds an empty `tasks` array. A failed check returns the same error as
+// the real update.
 func (r *PortService) Update(ctx context.Context, portID string, params PortUpdateParams, opts ...option.RequestOption) (res *TaskIDList, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
@@ -263,22 +267,29 @@ func (r *PortService) ListAutoPaging(ctx context.Context, params PortListParams,
 //   - A floating IP of the port stays in the project. The task removes it from the
 //     port.
 //   - Each IPv4 address on the region's public network goes back to the external IP
-//     quota. Rules
+//     quota.
+//   - `resources_to_delete` holds the port. `resources_to_preserve` holds the
+//     floating IPs of the port. Rules
 //   - The port must not be attached. Detach it from the compute resource first.
+//   - The port must not be the parent port of a trunk. Delete the trunk first.
 //   - The platform manages ports of routers, load balancers and DHCP. You cannot
 //     delete these ports.
 //   - A port that an attach or detach operation holds cannot be deleted. Try again
 //     when the operation ends.
 //   - An address of the port must not be in `allowed_address_pairs` of other ports.
 //     Remove these entries first.
-func (r *PortService) Delete(ctx context.Context, portID string, body PortDeleteParams, opts ...option.RequestOption) (res *TaskIDList, err error) {
+//
+// With `?dry_run=true` the request runs every check and changes nothing. The
+// response holds an empty `tasks` array and the same resource lists. A failed
+// check returns the same error as the real delete.
+func (r *PortService) Delete(ctx context.Context, portID string, params PortDeleteParams, opts ...option.RequestOption) (res *PortDeleteTasks, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
 	if err != nil {
 		return nil, err
 	}
-	requestconfig.UseDefaultParam(&body.ProjectID, precfg.CloudProjectID)
-	if !body.ProjectID.Valid() {
+	requestconfig.UseDefaultParam(&params.ProjectID, precfg.CloudProjectID)
+	if !params.ProjectID.Valid() {
 		err = errors.New("missing required project_id parameter")
 		return nil, err
 	}
@@ -286,8 +297,8 @@ func (r *PortService) Delete(ctx context.Context, portID string, body PortDelete
 		err = errors.New("missing required port_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("cloud/v1/projects/%v/ports/%s", body.ProjectID.Value, portID)
-	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, &res, opts...)
+	path := fmt.Sprintf("cloud/v1/projects/%v/ports/%s", params.ProjectID.Value, portID)
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, params, &res, opts...)
 	return res, err
 }
 
@@ -638,6 +649,69 @@ func (r *PortManagedBy) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+type PortCascadeResource struct {
+	// The ID of the resource.
+	ID string `json:"id" api:"required"`
+	// The name of the resource. For a floating IP, the IP address. `null` for a
+	// volume, and for a resource without a name.
+	Name string `json:"name" api:"required"`
+	// The type of the resource.
+	//
+	// Any of "floating_ips", "ports".
+	Type PortCascadeResourceType `json:"type" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ID          respjson.Field
+		Name        respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r PortCascadeResource) RawJSON() string { return r.JSON.raw }
+func (r *PortCascadeResource) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The type of the resource.
+type PortCascadeResourceType string
+
+const (
+	PortCascadeResourceTypeFloatingIPs PortCascadeResourceType = "floating_ips"
+	PortCascadeResourceTypePorts       PortCascadeResourceType = "ports"
+)
+
+type PortDeleteTasks struct {
+	// The port. Nothing else goes with it.
+	ResourcesToDelete []PortCascadeResource `json:"resources_to_delete" api:"required"`
+	// The floating IPs of the port that stay after the delete. Sorted by `type`, then
+	// by `id`.
+	ResourcesToPreserve []PortCascadeResource `json:"resources_to_preserve" api:"required"`
+	// List of task IDs representing asynchronous operations. Use these IDs to monitor
+	// operation progress:
+	//
+	//   - `GET /v1/tasks/{task_id}` - Check individual task status and details Poll task
+	//     status until completion (`FINISHED`/`ERROR`) before proceeding with dependent
+	//     operations.
+	Tasks []string `json:"tasks" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ResourcesToDelete   respjson.Field
+		ResourcesToPreserve respjson.Field
+		Tasks               respjson.Field
+		ExtraFields         map[string]respjson.Field
+		raw                 string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r PortDeleteTasks) RawJSON() string { return r.JSON.raw }
+func (r *PortDeleteTasks) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 type PortNewParams struct {
 	// Project ID
 	ProjectID param.Opt[int64] `path:"project_id,omitzero" api:"required" json:"-"`
@@ -707,6 +781,10 @@ func (r *PortNewParamsAllowedAddressPair) UnmarshalJSON(data []byte) error {
 type PortUpdateParams struct {
 	// Project ID
 	ProjectID param.Opt[int64] `path:"project_id,omitzero" api:"required" json:"-"`
+	// Run every check of the real request and change nothing. The response has the
+	// status code and the schema of the real call, and an empty list of tasks. With
+	// `false`, the default, the request does the operation.
+	DryRun param.Opt[bool] `query:"dry_run,omitzero" json:"-"`
 	// When true, the network driver enforces port security on this port (anti-spoofing
 	// checks and security-group filtering apply). When false, all traffic is allowed
 	// and security groups are not applied.
@@ -757,6 +835,14 @@ func (r PortUpdateParams) MarshalJSON() (data []byte, err error) {
 }
 func (r *PortUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
+}
+
+// URLQuery serializes [PortUpdateParams]'s query parameters as `url.Values`.
+func (r PortUpdateParams) URLQuery() (v url.Values, err error) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
 }
 
 // The property IPAddress is required.
@@ -1004,7 +1090,19 @@ func (r PortListParamsUpdatedAt) URLQuery() (v url.Values, err error) {
 type PortDeleteParams struct {
 	// Project ID
 	ProjectID param.Opt[int64] `path:"project_id,omitzero" api:"required" json:"-"`
+	// Run every check of the real request and change nothing. The response has the
+	// status code and the schema of the real call, and an empty list of tasks. With
+	// `false`, the default, the request does the operation.
+	DryRun param.Opt[bool] `query:"dry_run,omitzero" json:"-"`
 	paramObj
+}
+
+// URLQuery serializes [PortDeleteParams]'s query parameters as `url.Values`.
+func (r PortDeleteParams) URLQuery() (v url.Values, err error) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
 }
 
 type PortConvertParams struct {
