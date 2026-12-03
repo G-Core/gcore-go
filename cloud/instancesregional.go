@@ -2064,7 +2064,7 @@ type InstancesRegionalActionParams struct {
 	//
 
 	// This field is a request body variant, only one variant field can be set.
-	OfStartActionInstanceSerializer *InstancesRegionalActionParamsBodyStartActionInstanceSerializer `json:",inline"`
+	OfStart *InstancesRegionalActionParamsBodyStart `json:",inline"`
 	// This field is a request body variant, only one variant field can be set.
 	OfBasicActionInstanceSerializer *InstancesRegionalActionParamsBodyBasicActionInstanceSerializer `json:",inline"`
 
@@ -2072,14 +2072,14 @@ type InstancesRegionalActionParams struct {
 }
 
 func (u InstancesRegionalActionParams) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfStartActionInstanceSerializer, u.OfBasicActionInstanceSerializer)
+	return param.MarshalUnion(u, u.OfStart, u.OfBasicActionInstanceSerializer)
 }
 func (r *InstancesRegionalActionParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
 // The property Action is required.
-type InstancesRegionalActionParamsBodyStartActionInstanceSerializer struct {
+type InstancesRegionalActionParamsBodyStart struct {
 	// Used on start instance to activate Advanced DDoS profile
 	ActivateProfile param.Opt[bool] `json:"activate_profile,omitzero"`
 	// Instance action name
@@ -2089,11 +2089,11 @@ type InstancesRegionalActionParamsBodyStartActionInstanceSerializer struct {
 	paramObj
 }
 
-func (r InstancesRegionalActionParamsBodyStartActionInstanceSerializer) MarshalJSON() (data []byte, err error) {
-	type shadow InstancesRegionalActionParamsBodyStartActionInstanceSerializer
+func (r InstancesRegionalActionParamsBodyStart) MarshalJSON() (data []byte, err error) {
+	type shadow InstancesRegionalActionParamsBodyStart
 	return param.MarshalObject(r, (*shadow)(&r))
 }
-func (r *InstancesRegionalActionParamsBodyStartActionInstanceSerializer) UnmarshalJSON(data []byte) error {
+func (r *InstancesRegionalActionParamsBodyStart) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 

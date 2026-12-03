@@ -218,7 +218,7 @@ func TestInstancesRegionalActionWithOptionalParams(t *testing.T) {
 		cloud.InstancesRegionalActionParams{
 			ProjectID: gcore.Int(1),
 			RegionID:  gcore.Int(1),
-			OfStartActionInstanceSerializer: &cloud.InstancesRegionalActionParamsBodyStartActionInstanceSerializer{
+			OfStart: &cloud.InstancesRegionalActionParamsBodyStart{
 				ActivateProfile: gcore.Bool(true),
 			},
 		},

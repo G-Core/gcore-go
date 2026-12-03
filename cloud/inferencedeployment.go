@@ -247,6 +247,10 @@ type InferenceDeployment struct {
 	ListeningPort int64 `json:"listening_port" api:"required"`
 	// Logging configuration for the inference instance
 	Logging Logging `json:"logging" api:"required"`
+	// Service managing this deployment. null if customer-operated. A managed
+	// deployment refuses a change, start, stop or delete with permission-denied:
+	// change or delete the application instead.
+	ManagedBy InferenceDeploymentManagedBy `json:"managed_by" api:"required"`
 	// Inference instance name.
 	Name string `json:"name" api:"required"`
 	// Indicates to which parent object this inference belongs to.
@@ -299,6 +303,7 @@ type InferenceDeployment struct {
 		IngressOpts      respjson.Field
 		ListeningPort    respjson.Field
 		Logging          respjson.Field
+		ManagedBy        respjson.Field
 		Name             respjson.Field
 		ObjectReferences respjson.Field
 		Probes           respjson.Field
@@ -585,6 +590,35 @@ type InferenceDeploymentIngressOpts struct {
 // Returns the unmodified JSON received from the API
 func (r InferenceDeploymentIngressOpts) RawJSON() string { return r.JSON.raw }
 func (r *InferenceDeploymentIngressOpts) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Service managing this deployment. null if customer-operated. A managed
+// deployment refuses a change, start, stop or delete with permission-denied:
+// change or delete the application instead.
+type InferenceDeploymentManagedBy struct {
+	// ID of the managing application deployment. Null for a deployment that the
+	// application created before the application had an ID.
+	ResourceID string `json:"resource_id" api:"required"`
+	// Name of the managing application deployment.
+	ResourceName string `json:"resource_name" api:"required"`
+	// Type of the managing service.
+	//
+	// Any of "inference_application".
+	Type string `json:"type" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ResourceID   respjson.Field
+		ResourceName respjson.Field
+		Type         respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r InferenceDeploymentManagedBy) RawJSON() string { return r.JSON.raw }
+func (r *InferenceDeploymentManagedBy) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 

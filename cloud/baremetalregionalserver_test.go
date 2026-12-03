@@ -203,7 +203,7 @@ func TestBaremetalRegionalServerActionWithOptionalParams(t *testing.T) {
 		cloud.BaremetalRegionalServerActionParams{
 			ProjectID: gcore.Int(1),
 			RegionID:  gcore.Int(1),
-			OfStartActionInstanceSerializer: &cloud.BaremetalRegionalServerActionParamsBodyStartActionInstanceSerializer{
+			OfStart: &cloud.BaremetalRegionalServerActionParamsBodyStart{
 				ActivateProfile: gcore.Bool(true),
 			},
 		},
