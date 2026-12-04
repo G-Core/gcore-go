@@ -482,7 +482,7 @@ type OriginGroupsNoneAuthSourceS3SourceConfig struct {
 	//
 	// Any of "amazon", "other", "gcore".
 	S3Type string `json:"s3_type" api:"required"`
-	// Access key ID for the S3 account. Masked as `SECRET_VALUE` in responses.
+	// Access key ID for the S3 account. Returned as `*****`.
 	//
 	// The parameter is required if `s3_type` is `amazon` or `other`. Not allowed if
 	// `s3_type` is `gcore`: the CDN fills it and does not return it.
@@ -499,7 +499,7 @@ type OriginGroupsNoneAuthSourceS3SourceConfig struct {
 	// The parameter is required if `s3_type` is `amazon`. Not allowed if `s3_type` is
 	// `gcore`: the CDN fills it and does not return it.
 	S3Region string `json:"s3_region" api:"nullable"`
-	// Secret access key for the S3 account. Masked as `SECRET_VALUE` in responses.
+	// Secret access key for the S3 account. Returned as `*****`.
 	//
 	// The parameter is required if `s3_type` is `amazon` or `other`. Not allowed if
 	// `s3_type` is `gcore`: the CDN fills it and does not return it.
@@ -1156,7 +1156,7 @@ type OriginGroupNewParamsBodyNoneAuthSourceS3SourceConfig struct {
 	// Must be a public address: private and reserved IP addresses, `localhost`, and
 	// hostnames that resolve to them are rejected.
 	S3StorageHostname param.Opt[string] `json:"s3_storage_hostname,omitzero"`
-	// Access key ID for the S3 account. Masked as `SECRET_VALUE` in responses.
+	// Access key ID for the S3 account. Returned as `*****`.
 	//
 	// The parameter is required if `s3_type` is `amazon` or `other`. Not allowed if
 	// `s3_type` is `gcore`: the CDN fills it and does not return it.
@@ -1168,7 +1168,7 @@ type OriginGroupNewParamsBodyNoneAuthSourceS3SourceConfig struct {
 	S3AccessKeyID param.Opt[string] `json:"s3_access_key_id,omitzero"`
 	// S3 authentication type.
 	S3AuthType param.Opt[string] `json:"s3_auth_type,omitzero"`
-	// Secret access key for the S3 account. Masked as `SECRET_VALUE` in responses.
+	// Secret access key for the S3 account. Returned as `*****`.
 	//
 	// The parameter is required if `s3_type` is `amazon` or `other`. Not allowed if
 	// `s3_type` is `gcore`: the CDN fills it and does not return it.
@@ -1758,7 +1758,7 @@ type OriginGroupUpdateParamsBodyNoneAuthSourceS3SourceConfig struct {
 	// Must be a public address: private and reserved IP addresses, `localhost`, and
 	// hostnames that resolve to them are rejected.
 	S3StorageHostname param.Opt[string] `json:"s3_storage_hostname,omitzero"`
-	// Access key ID for the S3 account. Masked as `SECRET_VALUE` in responses.
+	// Access key ID for the S3 account. Returned as `*****`.
 	//
 	// The parameter is required if `s3_type` is `amazon` or `other`. Not allowed if
 	// `s3_type` is `gcore`: the CDN fills it and does not return it.
@@ -1770,7 +1770,7 @@ type OriginGroupUpdateParamsBodyNoneAuthSourceS3SourceConfig struct {
 	S3AccessKeyID param.Opt[string] `json:"s3_access_key_id,omitzero"`
 	// S3 authentication type.
 	S3AuthType param.Opt[string] `json:"s3_auth_type,omitzero"`
-	// Secret access key for the S3 account. Masked as `SECRET_VALUE` in responses.
+	// Secret access key for the S3 account. Returned as `*****`.
 	//
 	// The parameter is required if `s3_type` is `amazon` or `other`. Not allowed if
 	// `s3_type` is `gcore`: the CDN fills it and does not return it.
@@ -2392,7 +2392,7 @@ type OriginGroupReplaceParamsBodyNoneAuthSourceS3SourceConfig struct {
 	// Must be a public address: private and reserved IP addresses, `localhost`, and
 	// hostnames that resolve to them are rejected.
 	S3StorageHostname param.Opt[string] `json:"s3_storage_hostname,omitzero"`
-	// Access key ID for the S3 account. Masked as `SECRET_VALUE` in responses.
+	// Access key ID for the S3 account. Returned as `*****`.
 	//
 	// The parameter is required if `s3_type` is `amazon` or `other`. Not allowed if
 	// `s3_type` is `gcore`: the CDN fills it and does not return it.
@@ -2404,7 +2404,7 @@ type OriginGroupReplaceParamsBodyNoneAuthSourceS3SourceConfig struct {
 	S3AccessKeyID param.Opt[string] `json:"s3_access_key_id,omitzero"`
 	// S3 authentication type.
 	S3AuthType param.Opt[string] `json:"s3_auth_type,omitzero"`
-	// Secret access key for the S3 account. Masked as `SECRET_VALUE` in responses.
+	// Secret access key for the S3 account. Returned as `*****`.
 	//
 	// The parameter is required if `s3_type` is `amazon` or `other`. Not allowed if
 	// `s3_type` is `gcore`: the CDN fills it and does not return it.
