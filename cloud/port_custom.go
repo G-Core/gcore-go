@@ -15,25 +15,25 @@ import (
 	"github.com/G-Core/gcore-go/packages/param"
 )
 
-// NewAndPoll creates a port, waits for the create task and returns the new port. It does not support dry
-// runs, because a dry run creates no task. Use the [PortService.New] method for a dry run.
+// NewAndPoll creates a port, waits for the create task and returns the new port.
+//
+// NewAndPoll does not support dry runs, because a dry run creates no task. With DryRun set to true, or with
+// a dry_run query option, it returns an error before any request. Use the [PortService.New] method for a
+// dry run.
 func (r *PortService) NewAndPoll(ctx context.Context, params PortNewParams, opts ...option.RequestOption) (res *Port, err error) {
-	if params.DryRun.Valid() && params.DryRun.Value {
-		return nil, errors.New("NewAndPoll does not support DryRun, use New instead")
+	allOpts := slices.Concat(r.Options, opts)
+	precfg, err := preparePoll("NewAndPoll", "New", params.DryRun, params, allOpts)
+	if err != nil {
+		return
 	}
 
 	// Exclude WithResponseBodyInto for the action (New returns TaskIDList, must deserialize properly)
-	allOpts := slices.Concat(r.Options, opts)
 	svc := NewPortService()
 	resource, err := svc.New(ctx, params, requestconfig.ExcludeResponseBodyInto(allOpts...)...)
 	if err != nil {
 		return
 	}
 
-	precfg, err := requestconfig.PreRequestOptions(allOpts...)
-	if err != nil {
-		return
-	}
 	var getParams PortGetParams
 	requestconfig.UseDefaultParam(&params.ProjectID, precfg.CloudProjectID)
 	getParams.ProjectID = params.ProjectID
@@ -113,7 +113,7 @@ func (r *PortService) DeleteAndPoll(ctx context.Context, portID string, params P
 	if _, err := preparePoll("DeleteAndPoll", "Delete", params.DryRun, params, slices.Concat(r.Options, opts)); err != nil {
 		return err
 	}
-	// Exclude WithResponseBodyInto for the action (Delete returns PortDeleteResponse, must deserialize properly)
+	// Exclude WithResponseBodyInto for the action (Delete returns PortDeleteTasks, must deserialize properly)
 	actionOpts := requestconfig.ExcludeResponseBodyInto(opts...)
 	resource, err := r.Delete(ctx, portID, params, actionOpts...)
 	if err != nil {

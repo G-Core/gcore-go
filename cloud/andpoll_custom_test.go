@@ -2095,6 +2095,10 @@ func TestPortAndPollRejectsDryRun(t *testing.T) {
 		rawMethod string
 		invoke    invokeFunc
 	}{
+		{"NewAndPoll", "New", func(ctx context.Context, client gcore.Client, dryRun param.Opt[bool], opts ...option.RequestOption) error {
+			_, err := client.Cloud.Ports.NewAndPoll(ctx, cloud.PortNewParams{DryRun: dryRun}, opts...)
+			return err
+		}},
 		{"UpdateAndPoll", "Update", func(ctx context.Context, client gcore.Client, dryRun param.Opt[bool], opts ...option.RequestOption) error {
 			_, err := client.Cloud.Ports.UpdateAndPoll(ctx, andPollCreatedID, cloud.PortUpdateParams{DryRun: dryRun}, opts...)
 			return err
