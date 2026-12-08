@@ -1766,6 +1766,75 @@ func TestBaremetalServerAndPollRejectsDryRun(t *testing.T) {
 	}
 }
 
+func TestInstanceAndPollRejectsDryRun(t *testing.T) {
+	type invokeFunc func(ctx context.Context, client gcore.Client, dryRun param.Opt[bool], opts ...option.RequestOption) error
+	helpers := []struct {
+		name      string
+		rawMethod string
+		invoke    invokeFunc
+	}{
+		{"NewAndPoll", "New", func(ctx context.Context, client gcore.Client, dryRun param.Opt[bool], opts ...option.RequestOption) error {
+			_, err := client.Cloud.Instances.NewAndPoll(ctx, cloud.InstanceNewParams{DryRun: dryRun}, opts...)
+			return err
+		}},
+		{"UpdateAndPoll", "Update", func(ctx context.Context, client gcore.Client, dryRun param.Opt[bool], opts ...option.RequestOption) error {
+			_, err := client.Cloud.Instances.UpdateAndPoll(ctx, andPollCreatedID, cloud.InstanceUpdateParams{DryRun: dryRun}, opts...)
+			return err
+		}},
+		{"ActionAndPoll", "Action", func(ctx context.Context, client gcore.Client, dryRun param.Opt[bool], opts ...option.RequestOption) error {
+			_, err := client.Cloud.Instances.ActionAndPoll(ctx, andPollCreatedID, cloud.InstanceActionParams{DryRun: dryRun}, opts...)
+			return err
+		}},
+		{"DeleteAndPoll", "Delete", func(ctx context.Context, client gcore.Client, dryRun param.Opt[bool], opts ...option.RequestOption) error {
+			return client.Cloud.Instances.DeleteAndPoll(ctx, andPollCreatedID, cloud.InstanceDeleteParams{DryRun: dryRun}, opts...)
+		}},
+	}
+	dryRuns := []struct {
+		name       string
+		dryRun     param.Opt[bool]
+		clientOpts []option.RequestOption
+		callOpts   []option.RequestOption
+	}{
+		{name: "DryRun true", dryRun: gcore.Bool(true)},
+		{name: "query option", callOpts: []option.RequestOption{option.WithQuery("dry_run", "true")}},
+		{name: "query option overrides DryRun false", dryRun: gcore.Bool(false), callOpts: []option.RequestOption{option.WithQuery("dry_run", "true")}},
+		{name: "added query value", dryRun: gcore.Bool(false), callOpts: []option.RequestOption{option.WithQueryAdd("dry_run", "1")}},
+		{name: "client query option", clientOpts: []option.RequestOption{option.WithQuery("dry_run", "True")}},
+	}
+	for _, helper := range helpers {
+		for _, dryRun := range dryRuns {
+			t.Run(helper.name+"/"+dryRun.name, func(t *testing.T) {
+				var requests requestLog
+				server := newTaskFlowServer(taskFlowConfig{requests: &requests})
+				defer server.Close()
+
+				err := helper.invoke(context.Background(), newTaskFlowClient(server, dryRun.clientOpts...), dryRun.dryRun, dryRun.callOpts...)
+				if err == nil || !strings.Contains(err.Error(), "DryRun") || !strings.Contains(err.Error(), "use "+helper.rawMethod+" instead") {
+					t.Fatalf("err = %v, want the dry run error that names %s", err, helper.rawMethod)
+				}
+				if got := requests.all(); len(got) != 0 {
+					t.Errorf("requests = %q, want none", got)
+				}
+			})
+		}
+
+		// a false dry_run query is a real request, so the helper sends it
+		t.Run(helper.name+"/false query value", func(t *testing.T) {
+			var requests requestLog
+			server := newTaskFlowServer(taskFlowConfig{requests: &requests, resource: map[string]any{"id": andPollCreatedID}})
+			defer server.Close()
+
+			err := helper.invoke(context.Background(), newTaskFlowClient(server), gcore.Bool(false), option.WithQuery("dry_run", "false"))
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if got := requests.all(); len(got) < 2 || got[1] != "GET /cloud/v1/tasks/task-1" {
+				t.Errorf("requests = %q, want the mutation and a task poll", got)
+			}
+		})
+	}
+}
+
 func TestBaremetalServerNewAndPollReturnsGetNotFound(t *testing.T) {
 	var requests requestLog
 	server := newTaskFlowServer(taskFlowConfig{requests: &requests, resourceNotFound: 1})

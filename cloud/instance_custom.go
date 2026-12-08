@@ -14,26 +14,24 @@ import (
 )
 
 // NewAndPoll creates an instance, waits for the create task and returns the new instance. It does not
-// support dry runs, because a dry run creates no task. Use the [InstanceService.New] method for a dry run.
+// support dry runs, because a dry run creates no task. With DryRun set to true, or with a dry_run query
+// option, it returns an error before any request. Use the [InstanceService.New] method for a dry run.
 //
 // After the task, the method calls Get once and returns its result or error.
 func (r *InstanceService) NewAndPoll(ctx context.Context, params InstanceNewParams, opts ...option.RequestOption) (res *Instance, err error) {
-	if params.DryRun.Valid() && params.DryRun.Value {
-		return nil, errors.New("NewAndPoll does not support DryRun, use New instead")
+	allOpts := slices.Concat(r.Options, opts)
+	precfg, err := preparePoll("NewAndPoll", "New", params.DryRun, params, allOpts)
+	if err != nil {
+		return
 	}
 
 	// Exclude WithResponseBodyInto for the action (New returns TaskIDList, must deserialize properly)
-	allOpts := slices.Concat(r.Options, opts)
 	svc := NewInstanceService()
 	resource, err := svc.New(ctx, params, requestconfig.ExcludeResponseBodyInto(allOpts...)...)
 	if err != nil {
 		return
 	}
 
-	precfg, err := requestconfig.PreRequestOptions(allOpts...)
-	if err != nil {
-		return
-	}
 	var getParams InstanceGetParams
 	requestconfig.UseDefaultParam(&params.ProjectID, precfg.CloudProjectID)
 	getParams.ProjectID = params.ProjectID
@@ -61,23 +59,21 @@ func (r *InstanceService) NewAndPoll(ctx context.Context, params InstanceNewPara
 
 // UpdateAndPoll updates an instance, waits for the first task and returns the instance. Use the
 // [TaskService.Poll] method if you need to wait for all tasks. If the response has no task, the method
-// returns the instance at once. It does not support dry runs, because a dry run creates no task. Use the
+// returns the instance at once. It does not support dry runs, because a dry run creates no task. With DryRun
+// set to true, or with a dry_run query option, it returns an error before any request. Use the
 // [InstanceService.Update] method for a dry run.
 //
 // After the task, the method calls Get once and returns its result or error.
 func (r *InstanceService) UpdateAndPoll(ctx context.Context, instanceID string, params InstanceUpdateParams, opts ...option.RequestOption) (res *Instance, err error) {
-	if params.DryRun.Valid() && params.DryRun.Value {
-		return nil, errors.New("UpdateAndPoll does not support DryRun, use Update instead")
-	}
-
-	// Exclude WithResponseBodyInto for the action (Update returns TaskIDList, must deserialize properly)
 	allOpts := slices.Concat(r.Options, opts)
-	svc := NewInstanceService()
-	resource, err := svc.Update(ctx, instanceID, params, requestconfig.ExcludeResponseBodyInto(allOpts...)...)
+	precfg, err := preparePoll("UpdateAndPoll", "Update", params.DryRun, params, allOpts)
 	if err != nil {
 		return
 	}
-	precfg, err := requestconfig.PreRequestOptions(allOpts...)
+
+	// Exclude WithResponseBodyInto for the action (Update returns TaskIDList, must deserialize properly)
+	svc := NewInstanceService()
+	resource, err := svc.Update(ctx, instanceID, params, requestconfig.ExcludeResponseBodyInto(allOpts...)...)
 	if err != nil {
 		return
 	}
@@ -101,14 +97,15 @@ func (r *InstanceService) UpdateAndPoll(ctx context.Context, instanceID string, 
 }
 
 // DeleteAndPoll deletes an instance and waits for the first task. Use the [TaskService.Poll] method if you
-// need to wait for all tasks. It does not support dry runs, because a dry run creates no task. Use the
+// need to wait for all tasks. It does not support dry runs, because a dry run creates no task. With DryRun set
+// to true, or with a dry_run query option, it returns an error before any request. Use the
 // [InstanceService.Delete] method for a dry run.
 func (r *InstanceService) DeleteAndPoll(ctx context.Context, instanceID string, params InstanceDeleteParams, opts ...option.RequestOption) error {
-	if params.DryRun.Valid() && params.DryRun.Value {
-		return errors.New("DeleteAndPoll does not support DryRun, use Delete instead")
+	if _, err := preparePoll("DeleteAndPoll", "Delete", params.DryRun, params, slices.Concat(r.Options, opts)); err != nil {
+		return err
 	}
 
-	// Exclude WithResponseBodyInto for the action (Delete returns InstanceDeleteResponse, must deserialize properly)
+	// Exclude WithResponseBodyInto for the action (Delete returns the delete tasks, must deserialize properly)
 	actionOpts := requestconfig.ExcludeResponseBodyInto(opts...)
 	resource, err := r.Delete(ctx, instanceID, params, actionOpts...)
 	if err != nil {
@@ -130,22 +127,20 @@ func (r *InstanceService) DeleteAndPoll(ctx context.Context, instanceID string, 
 
 // ActionAndPoll runs a power action on an instance, waits for the first task and returns the instance.
 // Use the [TaskService.Poll] method if you need to wait for all tasks. It does not support dry runs,
-// because a dry run creates no task. Use the [InstanceService.Action] method for a dry run.
+// because a dry run creates no task. With DryRun set to true, or with a dry_run query option, it returns an
+// error before any request. Use the [InstanceService.Action] method for a dry run.
 //
 // After the task, the method calls Get once and returns its result or error.
 func (r *InstanceService) ActionAndPoll(ctx context.Context, instanceID string, params InstanceActionParams, opts ...option.RequestOption) (res *Instance, err error) {
-	if params.DryRun.Valid() && params.DryRun.Value {
-		return nil, errors.New("ActionAndPoll does not support DryRun, use Action instead")
-	}
-
-	// Exclude WithResponseBodyInto for the action (Action returns TaskIDList, must deserialize properly)
 	allOpts := slices.Concat(r.Options, opts)
-	svc := NewInstanceService()
-	resource, err := svc.Action(ctx, instanceID, params, requestconfig.ExcludeResponseBodyInto(allOpts...)...)
+	precfg, err := preparePoll("ActionAndPoll", "Action", params.DryRun, params, allOpts)
 	if err != nil {
 		return
 	}
-	precfg, err := requestconfig.PreRequestOptions(allOpts...)
+
+	// Exclude WithResponseBodyInto for the action (Action returns TaskIDList, must deserialize properly)
+	svc := NewInstanceService()
+	resource, err := svc.Action(ctx, instanceID, params, requestconfig.ExcludeResponseBodyInto(allOpts...)...)
 	if err != nil {
 		return
 	}
