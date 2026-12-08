@@ -179,7 +179,7 @@ func (r *BaremetalServerService) ListAutoPaging(ctx context.Context, params Bare
 // With `?dry_run=true` the request runs every check and changes nothing. The
 // response holds an empty `tasks` array and the same two lists. A failed check
 // returns the same error as the real delete.
-func (r *BaremetalServerService) Delete(ctx context.Context, serverID string, params BaremetalServerDeleteParams, opts ...option.RequestOption) (res *BaremetalServerDeleteResponse, err error) {
+func (r *BaremetalServerService) Delete(ctx context.Context, serverID string, params BaremetalServerDeleteParams, opts ...option.RequestOption) (res *BaremetalServerDeleteTasks, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
 	if err != nil {
@@ -557,13 +557,48 @@ const (
 	BaremetalServerStatusUpdating     BaremetalServerStatus = "updating"
 )
 
-type BaremetalServerDeleteResponse struct {
+type BaremetalServerCascadeResource struct {
+	// The ID of the resource.
+	ID string `json:"id" api:"required"`
+	// The name of the resource. For a floating IP, the IP address. `null` for a
+	// volume, and for a resource without a name.
+	Name string `json:"name" api:"required"`
+	// The type of the resource.
+	//
+	// Any of "baremetal_servers", "floating_ips", "ports".
+	Type BaremetalServerCascadeResourceType `json:"type" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ID          respjson.Field
+		Name        respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BaremetalServerCascadeResource) RawJSON() string { return r.JSON.raw }
+func (r *BaremetalServerCascadeResource) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The type of the resource.
+type BaremetalServerCascadeResourceType string
+
+const (
+	BaremetalServerCascadeResourceTypeBaremetalServers BaremetalServerCascadeResourceType = "baremetal_servers"
+	BaremetalServerCascadeResourceTypeFloatingIPs      BaremetalServerCascadeResourceType = "floating_ips"
+	BaremetalServerCascadeResourceTypePorts            BaremetalServerCascadeResourceType = "ports"
+)
+
+type BaremetalServerDeleteTasks struct {
 	// Every resource that this request deletes: the server, and each port and floating
 	// IP that goes with it. Sorted by `type`, then by `id`.
-	ResourcesToDelete []BaremetalServerDeleteResponseResourcesToDelete `json:"resources_to_delete" api:"required"`
+	ResourcesToDelete []BaremetalServerCascadeResource `json:"resources_to_delete" api:"required"`
 	// The ports and floating IPs of the server that stay after the delete. Sorted by
 	// `type`, then by `id`.
-	ResourcesToPreserve []BaremetalServerDeleteResponseResourcesToPreserve `json:"resources_to_preserve" api:"required"`
+	ResourcesToPreserve []BaremetalServerCascadeResource `json:"resources_to_preserve" api:"required"`
 	// List of task IDs representing asynchronous operations. Use these IDs to monitor
 	// operation progress:
 	//
@@ -582,60 +617,8 @@ type BaremetalServerDeleteResponse struct {
 }
 
 // Returns the unmodified JSON received from the API
-func (r BaremetalServerDeleteResponse) RawJSON() string { return r.JSON.raw }
-func (r *BaremetalServerDeleteResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-type BaremetalServerDeleteResponseResourcesToDelete struct {
-	// The ID of the resource.
-	ID string `json:"id" api:"required"`
-	// The name of the resource. For a floating IP, the IP address. `null` for a
-	// volume, and for a resource without a name.
-	Name string `json:"name" api:"required"`
-	// The type of the resource.
-	//
-	// Any of "baremetal_servers", "floating_ips", "ports".
-	Type string `json:"type" api:"required"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		ID          respjson.Field
-		Name        respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
-	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BaremetalServerDeleteResponseResourcesToDelete) RawJSON() string { return r.JSON.raw }
-func (r *BaremetalServerDeleteResponseResourcesToDelete) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-type BaremetalServerDeleteResponseResourcesToPreserve struct {
-	// The ID of the resource.
-	ID string `json:"id" api:"required"`
-	// The name of the resource. For a floating IP, the IP address. `null` for a
-	// volume, and for a resource without a name.
-	Name string `json:"name" api:"required"`
-	// The type of the resource.
-	//
-	// Any of "baremetal_servers", "floating_ips", "ports".
-	Type string `json:"type" api:"required"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		ID          respjson.Field
-		Name        respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
-	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BaremetalServerDeleteResponseResourcesToPreserve) RawJSON() string { return r.JSON.raw }
-func (r *BaremetalServerDeleteResponseResourcesToPreserve) UnmarshalJSON(data []byte) error {
+func (r BaremetalServerDeleteTasks) RawJSON() string { return r.JSON.raw }
+func (r *BaremetalServerDeleteTasks) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 

@@ -115,7 +115,7 @@ func (r *PlacementGroupService) ListAutoPaging(ctx context.Context, params Place
 // With `?dry_run=true` the request runs every check and changes nothing. The
 // response holds an empty `tasks` array. A failed check returns the same error as
 // the real delete.
-func (r *PlacementGroupService) Delete(ctx context.Context, placementGroupID string, params PlacementGroupDeleteParams, opts ...option.RequestOption) (res *PlacementGroupDeleteResponse, err error) {
+func (r *PlacementGroupService) Delete(ctx context.Context, placementGroupID string, params PlacementGroupDeleteParams, opts ...option.RequestOption) (res *PlacementGroupDeleteTasks, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
 	if err != nil {
@@ -230,12 +230,36 @@ const (
 	PlacementGroupPolicySoftAntiAffinity PlacementGroupPolicy = "soft-anti-affinity"
 )
 
-type PlacementGroupDeleteResponse struct {
+type PlacementGroupCascadeResource struct {
+	// The ID of the resource.
+	ID string `json:"id" api:"required"`
+	// The name of the resource. For a floating IP, the IP address. `null` for a
+	// volume, and for a resource without a name.
+	Name string `json:"name" api:"required"`
+	// The type of the resource.
+	Type constant.PlacementGroups `json:"type" default:"placement_groups"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ID          respjson.Field
+		Name        respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r PlacementGroupCascadeResource) RawJSON() string { return r.JSON.raw }
+func (r *PlacementGroupCascadeResource) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+type PlacementGroupDeleteTasks struct {
 	// The placement group. Nothing else goes with it.
-	ResourcesToDelete []PlacementGroupDeleteResponseResourcesToDelete `json:"resources_to_delete" api:"required"`
+	ResourcesToDelete []PlacementGroupCascadeResource `json:"resources_to_delete" api:"required"`
 	// Always empty. No resource is attached to a placement group. The other deletes
 	// use the same shape.
-	ResourcesToPreserve []PlacementGroupDeleteResponseResourcesToPreserve `json:"resources_to_preserve" api:"required"`
+	ResourcesToPreserve []PlacementGroupCascadeResource `json:"resources_to_preserve" api:"required"`
 	// List of task IDs representing asynchronous operations. Use these IDs to monitor
 	// operation progress:
 	//
@@ -254,56 +278,8 @@ type PlacementGroupDeleteResponse struct {
 }
 
 // Returns the unmodified JSON received from the API
-func (r PlacementGroupDeleteResponse) RawJSON() string { return r.JSON.raw }
-func (r *PlacementGroupDeleteResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-type PlacementGroupDeleteResponseResourcesToDelete struct {
-	// The ID of the resource.
-	ID string `json:"id" api:"required"`
-	// The name of the resource. For a floating IP, the IP address. `null` for a
-	// volume, and for a resource without a name.
-	Name string `json:"name" api:"required"`
-	// The type of the resource.
-	Type constant.PlacementGroups `json:"type" default:"placement_groups"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		ID          respjson.Field
-		Name        respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
-	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r PlacementGroupDeleteResponseResourcesToDelete) RawJSON() string { return r.JSON.raw }
-func (r *PlacementGroupDeleteResponseResourcesToDelete) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-type PlacementGroupDeleteResponseResourcesToPreserve struct {
-	// The ID of the resource.
-	ID string `json:"id" api:"required"`
-	// The name of the resource. For a floating IP, the IP address. `null` for a
-	// volume, and for a resource without a name.
-	Name string `json:"name" api:"required"`
-	// The type of the resource.
-	Type constant.PlacementGroups `json:"type" default:"placement_groups"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		ID          respjson.Field
-		Name        respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
-	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r PlacementGroupDeleteResponseResourcesToPreserve) RawJSON() string { return r.JSON.raw }
-func (r *PlacementGroupDeleteResponseResourcesToPreserve) UnmarshalJSON(data []byte) error {
+func (r PlacementGroupDeleteTasks) RawJSON() string { return r.JSON.raw }
+func (r *PlacementGroupDeleteTasks) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 

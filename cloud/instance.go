@@ -199,7 +199,7 @@ func (r *InstanceService) ListAutoPaging(ctx context.Context, params InstanceLis
 // With `?dry_run=true` the request runs every check and changes nothing. The
 // response holds an empty `tasks` array and the same two lists. A failed check
 // returns the same error as the real delete.
-func (r *InstanceService) Delete(ctx context.Context, instanceID string, params InstanceDeleteParams, opts ...option.RequestOption) (res *InstanceDeleteResponse, err error) {
+func (r *InstanceService) Delete(ctx context.Context, instanceID string, params InstanceDeleteParams, opts ...option.RequestOption) (res *InstanceDeleteTasks, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
 	if err != nil {
@@ -471,14 +471,51 @@ const (
 	InstanceStatusUpdating     InstanceStatus = "updating"
 )
 
-type InstanceDeleteResponse struct {
+type InstanceCascadeResource struct {
+	// The ID of the resource.
+	ID string `json:"id" api:"required"`
+	// The name of the resource. For a floating IP, the IP address. `null` for a
+	// volume, and for a resource without a name.
+	Name string `json:"name" api:"required"`
+	// The type of the resource.
+	//
+	// Any of "floating_ips", "instances", "ports", "volume_snapshots", "volumes".
+	Type InstanceCascadeResourceType `json:"type" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ID          respjson.Field
+		Name        respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r InstanceCascadeResource) RawJSON() string { return r.JSON.raw }
+func (r *InstanceCascadeResource) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The type of the resource.
+type InstanceCascadeResourceType string
+
+const (
+	InstanceCascadeResourceTypeFloatingIPs     InstanceCascadeResourceType = "floating_ips"
+	InstanceCascadeResourceTypeInstances       InstanceCascadeResourceType = "instances"
+	InstanceCascadeResourceTypePorts           InstanceCascadeResourceType = "ports"
+	InstanceCascadeResourceTypeVolumeSnapshots InstanceCascadeResourceType = "volume_snapshots"
+	InstanceCascadeResourceTypeVolumes         InstanceCascadeResourceType = "volumes"
+)
+
+type InstanceDeleteTasks struct {
 	// Every resource that this request deletes: the instance, and each volume,
 	// snapshot, port and floating IP that goes with it. Sorted by `type`, then by
 	// `id`.
-	ResourcesToDelete []InstanceDeleteResponseResourcesToDelete `json:"resources_to_delete" api:"required"`
+	ResourcesToDelete []InstanceCascadeResource `json:"resources_to_delete" api:"required"`
 	// The volumes, ports and floating IPs of the instance that stay after the delete.
 	// Sorted by `type`, then by `id`.
-	ResourcesToPreserve []InstanceDeleteResponseResourcesToPreserve `json:"resources_to_preserve" api:"required"`
+	ResourcesToPreserve []InstanceCascadeResource `json:"resources_to_preserve" api:"required"`
 	// List of task IDs representing asynchronous operations. Use these IDs to monitor
 	// operation progress:
 	//
@@ -497,60 +534,8 @@ type InstanceDeleteResponse struct {
 }
 
 // Returns the unmodified JSON received from the API
-func (r InstanceDeleteResponse) RawJSON() string { return r.JSON.raw }
-func (r *InstanceDeleteResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-type InstanceDeleteResponseResourcesToDelete struct {
-	// The ID of the resource.
-	ID string `json:"id" api:"required"`
-	// The name of the resource. For a floating IP, the IP address. `null` for a
-	// volume, and for a resource without a name.
-	Name string `json:"name" api:"required"`
-	// The type of the resource.
-	//
-	// Any of "floating_ips", "instances", "ports", "volume_snapshots", "volumes".
-	Type string `json:"type" api:"required"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		ID          respjson.Field
-		Name        respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
-	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r InstanceDeleteResponseResourcesToDelete) RawJSON() string { return r.JSON.raw }
-func (r *InstanceDeleteResponseResourcesToDelete) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-type InstanceDeleteResponseResourcesToPreserve struct {
-	// The ID of the resource.
-	ID string `json:"id" api:"required"`
-	// The name of the resource. For a floating IP, the IP address. `null` for a
-	// volume, and for a resource without a name.
-	Name string `json:"name" api:"required"`
-	// The type of the resource.
-	//
-	// Any of "floating_ips", "instances", "ports", "volume_snapshots", "volumes".
-	Type string `json:"type" api:"required"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		ID          respjson.Field
-		Name        respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
-	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r InstanceDeleteResponseResourcesToPreserve) RawJSON() string { return r.JSON.raw }
-func (r *InstanceDeleteResponseResourcesToPreserve) UnmarshalJSON(data []byte) error {
+func (r InstanceDeleteTasks) RawJSON() string { return r.JSON.raw }
+func (r *InstanceDeleteTasks) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
