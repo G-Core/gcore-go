@@ -430,7 +430,7 @@ type SecurityGroupNewParams struct {
 	RegionID param.Opt[int64] `path:"region_id,omitzero" api:"required" json:"-"`
 	// Security group name
 	Name string `json:"name" api:"required"`
-	// Security group description
+	// Security group description. Cannot contain characters above U+FFFF.
 	Description param.Opt[string] `json:"description,omitzero"`
 	// Security group rules. Omit to apply the default template (ingress + egress);
 	// send [] to create no rules.
@@ -439,9 +439,9 @@ type SecurityGroupNewParams struct {
 	// can be associated with a resource, enabling efficient filtering and grouping for
 	// better organization and management. Both tag keys and values have a maximum
 	// length of 255 characters. Tag keys and values cannot contain characters from
-	// U+0080 to U+00FF. Some tags are read-only and cannot be modified by the user.
-	// Tags are also integrated with cost reports, allowing cost data to be filtered
-	// based on tag keys or values.
+	// U+0080 to U+00FF or above U+FFFF. Some tags are read-only and cannot be modified
+	// by the user. Tags are also integrated with cost reports, allowing cost data to
+	// be filtered based on tag keys or values.
 	Tags map[string]string `json:"tags,omitzero"`
 	paramObj
 }
@@ -466,7 +466,7 @@ type SecurityGroupNewParamsRule struct {
 	PortRangeMin param.Opt[int64] `json:"port_range_min,omitzero"`
 	// The remote IP prefix that is matched by this security group rule
 	RemoteIPPrefix param.Opt[string] `json:"remote_ip_prefix,omitzero" format:"ipvanynetwork"`
-	// Rule description
+	// Rule description. Cannot contain characters above U+FFFF.
 	Description param.Opt[string] `json:"description,omitzero"`
 	// The remote group UUID to associate with this security group
 	RemoteGroupID param.Opt[string] `json:"remote_group_id,omitzero" format:"uuid4"`
@@ -508,7 +508,7 @@ type SecurityGroupUpdateParams struct {
 	ProjectID param.Opt[int64] `path:"project_id,omitzero" api:"required" json:"-"`
 	// Region ID
 	RegionID param.Opt[int64] `path:"region_id,omitzero" api:"required" json:"-"`
-	// Security group description
+	// Security group description. Cannot contain characters above U+FFFF.
 	Description param.Opt[string] `json:"description,omitzero"`
 	// Name
 	Name param.Opt[string] `json:"name,omitzero"`
@@ -559,7 +559,7 @@ type SecurityGroupUpdateParamsRule struct {
 	PortRangeMin param.Opt[int64] `json:"port_range_min,omitzero"`
 	// The remote IP prefix that is matched by this security group rule
 	RemoteIPPrefix param.Opt[string] `json:"remote_ip_prefix,omitzero" format:"ipvanynetwork"`
-	// Rule description
+	// Rule description. Cannot contain characters above U+FFFF.
 	Description param.Opt[string] `json:"description,omitzero"`
 	// The remote group UUID to associate with this security group
 	RemoteGroupID param.Opt[string] `json:"remote_group_id,omitzero" format:"uuid4"`

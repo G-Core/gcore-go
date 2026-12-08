@@ -224,7 +224,8 @@ type LoadBalancerL7PolicyNewParamsBodyRedirectToURL struct {
 	//
 	// Any of 301, 302, 303, 307, 308.
 	RedirectHTTPCode int64 `json:"redirect_http_code,omitzero"`
-	// A list of simple strings assigned to the resource.
+	// A list of simple strings assigned to the resource. Cannot contain characters
+	// above U+FFFF.
 	Tags []string `json:"tags,omitzero"`
 	// Action
 	//
@@ -265,7 +266,8 @@ type LoadBalancerL7PolicyNewParamsBodyRedirectPrefix struct {
 	//
 	// Any of 301, 302, 303, 307, 308.
 	RedirectHTTPCode int64 `json:"redirect_http_code,omitzero"`
-	// A list of simple strings assigned to the resource.
+	// A list of simple strings assigned to the resource. Cannot contain characters
+	// above U+FFFF.
 	Tags []string `json:"tags,omitzero"`
 	// Action
 	//
@@ -298,7 +300,8 @@ type LoadBalancerL7PolicyNewParamsBodyRedirectToPool struct {
 	Name param.Opt[string] `json:"name,omitzero"`
 	// The position of this policy on the listener
 	Position param.Opt[int64] `json:"position,omitzero"`
-	// A list of simple strings assigned to the resource.
+	// A list of simple strings assigned to the resource. Cannot contain characters
+	// above U+FFFF.
 	Tags []string `json:"tags,omitzero"`
 	// Action
 	//
@@ -323,7 +326,8 @@ type LoadBalancerL7PolicyNewParamsBodyReject struct {
 	Name param.Opt[string] `json:"name,omitzero"`
 	// The position of this policy on the listener
 	Position param.Opt[int64] `json:"position,omitzero"`
-	// A list of simple strings assigned to the resource.
+	// A list of simple strings assigned to the resource. Cannot contain characters
+	// above U+FFFF.
 	Tags []string `json:"tags,omitzero"`
 	// Action
 	//
@@ -385,7 +389,8 @@ type LoadBalancerL7PolicyUpdateParamsBodyRedirectToURL struct {
 	//
 	// Any of 301, 302, 303, 307, 308.
 	RedirectHTTPCode int64 `json:"redirect_http_code,omitzero"`
-	// A list of simple strings assigned to the resource.
+	// A list of simple strings assigned to the resource. Cannot contain characters
+	// above U+FFFF.
 	Tags []string `json:"tags,omitzero"`
 	// Action
 	//
@@ -424,7 +429,8 @@ type LoadBalancerL7PolicyUpdateParamsBodyRedirectPrefix struct {
 	//
 	// Any of 301, 302, 303, 307, 308.
 	RedirectHTTPCode int64 `json:"redirect_http_code,omitzero"`
-	// A list of simple strings assigned to the resource.
+	// A list of simple strings assigned to the resource. Cannot contain characters
+	// above U+FFFF.
 	Tags []string `json:"tags,omitzero"`
 	// Action
 	//
@@ -455,7 +461,8 @@ type LoadBalancerL7PolicyUpdateParamsBodyRedirectToPool struct {
 	Name param.Opt[string] `json:"name,omitzero"`
 	// The position of this policy on the listener
 	Position param.Opt[int64] `json:"position,omitzero"`
-	// A list of simple strings assigned to the resource.
+	// A list of simple strings assigned to the resource. Cannot contain characters
+	// above U+FFFF.
 	Tags []string `json:"tags,omitzero"`
 	// Action
 	//
@@ -478,7 +485,8 @@ type LoadBalancerL7PolicyUpdateParamsBodyReject struct {
 	Name param.Opt[string] `json:"name,omitzero"`
 	// The position of this policy on the listener
 	Position param.Opt[int64] `json:"position,omitzero"`
-	// A list of simple strings assigned to the resource.
+	// A list of simple strings assigned to the resource. Cannot contain characters
+	// above U+FFFF.
 	Tags []string `json:"tags,omitzero"`
 	// Action
 	//

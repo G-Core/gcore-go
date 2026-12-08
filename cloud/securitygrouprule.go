@@ -151,7 +151,7 @@ type SecurityGroupRuleNewParams struct {
 	PortRangeMin param.Opt[int64] `json:"port_range_min,omitzero"`
 	// The remote IP prefix that is matched by this security group rule
 	RemoteIPPrefix param.Opt[string] `json:"remote_ip_prefix,omitzero" format:"ipvanynetwork"`
-	// Rule description
+	// Rule description. Cannot contain characters above U+FFFF.
 	Description param.Opt[string] `json:"description,omitzero"`
 	// The remote group UUID to associate with this security group
 	RemoteGroupID param.Opt[string] `json:"remote_group_id,omitzero" format:"uuid4"`
@@ -246,7 +246,7 @@ type SecurityGroupRuleReplaceParams struct {
 	PortRangeMin param.Opt[int64] `json:"port_range_min,omitzero"`
 	// The remote IP prefix that is matched by this security group rule
 	RemoteIPPrefix param.Opt[string] `json:"remote_ip_prefix,omitzero" format:"ipvanynetwork"`
-	// Rule description
+	// Rule description. Cannot contain characters above U+FFFF.
 	Description param.Opt[string] `json:"description,omitzero"`
 	// The remote group UUID to associate with this security group
 	RemoteGroupID param.Opt[string] `json:"remote_group_id,omitzero" format:"uuid4"`

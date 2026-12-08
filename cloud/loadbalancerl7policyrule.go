@@ -214,7 +214,8 @@ type LoadBalancerL7PolicyRuleNewParams struct {
 	Invert param.Opt[bool] `json:"invert,omitzero"`
 	// The key to use for the comparison. Required for COOKIE and HEADER `type` only.
 	Key param.Opt[string] `json:"key,omitzero"`
-	// A list of simple strings assigned to the l7 rule
+	// A list of simple strings assigned to the l7 rule. Cannot contain characters
+	// above U+FFFF.
 	Tags []string `json:"tags,omitzero"`
 	paramObj
 }
@@ -311,7 +312,8 @@ type LoadBalancerL7PolicyRuleReplaceParams struct {
 	//
 	// Any of "CONTAINS", "ENDS_WITH", "EQUAL_TO", "REGEX", "STARTS_WITH".
 	CompareType LoadBalancerL7PolicyRuleReplaceParamsCompareType `json:"compare_type,omitzero"`
-	// A list of simple strings assigned to the l7 rule
+	// A list of simple strings assigned to the l7 rule. Cannot contain characters
+	// above U+FFFF.
 	Tags []string `json:"tags,omitzero"`
 	// The L7 rule type
 	//

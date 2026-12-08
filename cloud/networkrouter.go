@@ -476,7 +476,8 @@ type NetworkRouterUpdateParams struct {
 	RegionID param.Opt[int64] `path:"region_id,omitzero" api:"required" json:"-"`
 	// New name of router
 	Name param.Opt[string] `json:"name,omitzero"`
-	// New external gateway configuration. Set to null to remove the external gateway.
+	// A merge patch of the gateway: an omitted field keeps the current value of the
+	// router.
 	ExternalGatewayInfo NetworkRouterUpdateParamsExternalGatewayInfo `json:"external_gateway_info,omitzero"`
 	// List of custom routes.
 	Routes []NetworkRouterUpdateParamsRoute `json:"routes,omitzero"`
@@ -491,14 +492,16 @@ func (r *NetworkRouterUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// New external gateway configuration. Set to null to remove the external gateway.
-//
-// The property NetworkID is required.
+// A merge patch of the gateway: an omitted field keeps the current value of the
+// router.
 type NetworkRouterUpdateParamsExternalGatewayInfo struct {
-	// ID of the external network to connect the router to.
-	NetworkID string `json:"network_id" api:"required" format:"uuid4"`
-	// Is SNAT enabled. Defaults to true.
+	// Is SNAT enabled. If omitted, the router keeps its current value. A new external
+	// gateway gets true.
 	EnableSnat param.Opt[bool] `json:"enable_snat,omitzero"`
+	// ID of the external network to connect the router to. If omitted, the router
+	// keeps its current external network. If the router has no external gateway, the
+	// platform selects one.
+	NetworkID param.Opt[string] `json:"network_id,omitzero" format:"uuid4"`
 	paramObj
 }
 

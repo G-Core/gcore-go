@@ -649,9 +649,9 @@ type InstancesRegionalNewParams struct {
 	// can be associated with a resource, enabling efficient filtering and grouping for
 	// better organization and management. Both tag keys and values have a maximum
 	// length of 255 characters. Tag keys and values cannot contain characters from
-	// U+0080 to U+00FF. Some tags are read-only and cannot be modified by the user.
-	// Tags are also integrated with cost reports, allowing cost data to be filtered
-	// based on tag keys or values.
+	// U+0080 to U+00FF or above U+FFFF. Some tags are read-only and cannot be modified
+	// by the user. Tags are also integrated with cost reports, allowing cost data to
+	// be filtered based on tag keys or values.
 	Tags map[string]string `json:"tags,omitzero"`
 	paramObj
 }
@@ -1579,9 +1579,9 @@ type InstancesRegionalNewParamsVolumeNewVolume struct {
 	// can be associated with a resource, enabling efficient filtering and grouping for
 	// better organization and management. Both tag keys and values have a maximum
 	// length of 255 characters. Tag keys and values cannot contain characters from
-	// U+0080 to U+00FF. Some tags are read-only and cannot be modified by the user.
-	// Tags are also integrated with cost reports, allowing cost data to be filtered
-	// based on tag keys or values.
+	// U+0080 to U+00FF or above U+FFFF. Some tags are read-only and cannot be modified
+	// by the user. Tags are also integrated with cost reports, allowing cost data to
+	// be filtered based on tag keys or values.
 	Tags map[string]string `json:"tags,omitzero"`
 	// Volume type name. Supported values:
 	//
@@ -1642,9 +1642,9 @@ type InstancesRegionalNewParamsVolumeImage struct {
 	// can be associated with a resource, enabling efficient filtering and grouping for
 	// better organization and management. Both tag keys and values have a maximum
 	// length of 255 characters. Tag keys and values cannot contain characters from
-	// U+0080 to U+00FF. Some tags are read-only and cannot be modified by the user.
-	// Tags are also integrated with cost reports, allowing cost data to be filtered
-	// based on tag keys or values.
+	// U+0080 to U+00FF or above U+FFFF. Some tags are read-only and cannot be modified
+	// by the user. Tags are also integrated with cost reports, allowing cost data to
+	// be filtered based on tag keys or values.
 	Tags map[string]string `json:"tags,omitzero"`
 	// Volume type name. Supported values:
 	//
@@ -1703,9 +1703,9 @@ type InstancesRegionalNewParamsVolumeSnapshot struct {
 	// can be associated with a resource, enabling efficient filtering and grouping for
 	// better organization and management. Both tag keys and values have a maximum
 	// length of 255 characters. Tag keys and values cannot contain characters from
-	// U+0080 to U+00FF. Some tags are read-only and cannot be modified by the user.
-	// Tags are also integrated with cost reports, allowing cost data to be filtered
-	// based on tag keys or values.
+	// U+0080 to U+00FF or above U+FFFF. Some tags are read-only and cannot be modified
+	// by the user. Tags are also integrated with cost reports, allowing cost data to
+	// be filtered based on tag keys or values.
 	Tags map[string]string `json:"tags,omitzero"`
 	// Specifies the volume type. If omitted, the type from the source volume will be
 	// used by default.
@@ -1754,9 +1754,9 @@ type InstancesRegionalNewParamsVolumeApptemplate struct {
 	// can be associated with a resource, enabling efficient filtering and grouping for
 	// better organization and management. Both tag keys and values have a maximum
 	// length of 255 characters. Tag keys and values cannot contain characters from
-	// U+0080 to U+00FF. Some tags are read-only and cannot be modified by the user.
-	// Tags are also integrated with cost reports, allowing cost data to be filtered
-	// based on tag keys or values.
+	// U+0080 to U+00FF or above U+FFFF. Some tags are read-only and cannot be modified
+	// by the user. Tags are also integrated with cost reports, allowing cost data to
+	// be filtered based on tag keys or values.
 	Tags map[string]string `json:"tags,omitzero"`
 	// Volume type name. Supported values:
 	//
@@ -1809,9 +1809,9 @@ type InstancesRegionalNewParamsVolumeExistingVolume struct {
 	// can be associated with a resource, enabling efficient filtering and grouping for
 	// better organization and management. Both tag keys and values have a maximum
 	// length of 255 characters. Tag keys and values cannot contain characters from
-	// U+0080 to U+00FF. Some tags are read-only and cannot be modified by the user.
-	// Tags are also integrated with cost reports, allowing cost data to be filtered
-	// based on tag keys or values.
+	// U+0080 to U+00FF or above U+FFFF. Some tags are read-only and cannot be modified
+	// by the user. Tags are also integrated with cost reports, allowing cost data to
+	// be filtered based on tag keys or values.
 	Tags map[string]string `json:"tags,omitzero"`
 	// Existing available volume will be attached to the instance.
 	//

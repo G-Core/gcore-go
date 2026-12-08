@@ -804,9 +804,9 @@ type GPUVirtualClusterNewParams struct {
 	// can be associated with a resource, enabling efficient filtering and grouping for
 	// better organization and management. Both tag keys and values have a maximum
 	// length of 255 characters. Tag keys and values cannot contain characters from
-	// U+0080 to U+00FF. Some tags are read-only and cannot be modified by the user.
-	// Tags are also integrated with cost reports, allowing cost data to be filtered
-	// based on tag keys or values.
+	// U+0080 to U+00FF or above U+FFFF. Some tags are read-only and cannot be modified
+	// by the user. Tags are also integrated with cost reports, allowing cost data to
+	// be filtered based on tag keys or values.
 	Tags map[string]string `json:"tags,omitzero"`
 	paramObj
 }
@@ -1356,7 +1356,7 @@ type GPUVirtualClusterNewParamsServersSettingsVolumeNew struct {
 	// Flag indicating whether the volume is deleted on instance termination
 	DeleteOnTermination param.Opt[bool] `json:"delete_on_termination,omitzero"`
 	// Tags associated with the volume. Tag keys and values cannot contain characters
-	// from U+0080 to U+00FF.
+	// from U+0080 to U+00FF or above U+FFFF.
 	Tags map[string]string `json:"tags,omitzero"`
 	// This field can be elided, and will marshal its zero value as "new".
 	Source constant.New `json:"source" default:"new"`
@@ -1394,7 +1394,7 @@ type GPUVirtualClusterNewParamsServersSettingsVolumeImage struct {
 	// Flag indicating whether the volume is deleted on instance termination
 	DeleteOnTermination param.Opt[bool] `json:"delete_on_termination,omitzero"`
 	// Tags associated with the volume. Tag keys and values cannot contain characters
-	// from U+0080 to U+00FF.
+	// from U+0080 to U+00FF or above U+FFFF.
 	Tags map[string]string `json:"tags,omitzero"`
 	// This field can be elided, and will marshal its zero value as "image".
 	Source constant.Image `json:"source" default:"image"`
@@ -1675,7 +1675,7 @@ type GPUVirtualClusterUpdateParamsServersSettingsVolumeNew struct {
 	// Flag indicating whether the volume is deleted on instance termination
 	DeleteOnTermination param.Opt[bool] `json:"delete_on_termination,omitzero"`
 	// Tags associated with the volume. Tag keys and values cannot contain characters
-	// from U+0080 to U+00FF.
+	// from U+0080 to U+00FF or above U+FFFF.
 	Tags map[string]string `json:"tags,omitzero"`
 	// This field can be elided, and will marshal its zero value as "new".
 	Source constant.New `json:"source" default:"new"`
@@ -1713,7 +1713,7 @@ type GPUVirtualClusterUpdateParamsServersSettingsVolumeImage struct {
 	// Flag indicating whether the volume is deleted on instance termination
 	DeleteOnTermination param.Opt[bool] `json:"delete_on_termination,omitzero"`
 	// Tags associated with the volume. Tag keys and values cannot contain characters
-	// from U+0080 to U+00FF.
+	// from U+0080 to U+00FF or above U+FFFF.
 	Tags map[string]string `json:"tags,omitzero"`
 	// This field can be elided, and will marshal its zero value as "image".
 	Source constant.Image `json:"source" default:"image"`

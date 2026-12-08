@@ -71,8 +71,8 @@ func TestNetworkRouterUpdateWithOptionalParams(t *testing.T) {
 			ProjectID: gcore.Int(1),
 			RegionID:  gcore.Int(1),
 			ExternalGatewayInfo: cloud.NetworkRouterUpdateParamsExternalGatewayInfo{
-				NetworkID:  "d7745dcf-b302-4795-9d61-6cc52487af48",
 				EnableSnat: gcore.Bool(false),
+				NetworkID:  gcore.String("d7745dcf-b302-4795-9d61-6cc52487af48"),
 			},
 			Name: gcore.String("my_renamed_router"),
 			Routes: []cloud.NetworkRouterUpdateParamsRoute{{

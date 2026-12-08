@@ -268,15 +268,15 @@ type VolumeSnapshotNewParams struct {
 	Name string `json:"name" api:"required"`
 	// Volume ID to make snapshot of
 	VolumeID string `json:"volume_id" api:"required" format:"uuid4"`
-	// Snapshot description
+	// Snapshot description. Cannot contain characters above U+FFFF.
 	Description param.Opt[string] `json:"description,omitzero"`
 	// Key-value tags to associate with the resource. A tag is a key-value pair that
 	// can be associated with a resource, enabling efficient filtering and grouping for
 	// better organization and management. Both tag keys and values have a maximum
 	// length of 255 characters. Tag keys and values cannot contain characters from
-	// U+0080 to U+00FF. Some tags are read-only and cannot be modified by the user.
-	// Tags are also integrated with cost reports, allowing cost data to be filtered
-	// based on tag keys or values.
+	// U+0080 to U+00FF or above U+FFFF. Some tags are read-only and cannot be modified
+	// by the user. Tags are also integrated with cost reports, allowing cost data to
+	// be filtered based on tag keys or values.
 	Tags map[string]string `json:"tags,omitzero"`
 	paramObj
 }
