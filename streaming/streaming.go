@@ -97,7 +97,8 @@ type CreateVideoParam struct {
 	OriginHTTPHeaders param.Opt[string] `json:"origin_http_headers,omitzero"`
 	// URL to an original file which you want to copy from external storage. If
 	// specified, system will download the file and will use it as video source for
-	// transcoding.
+	// transcoding. The link can be set only when the video is created. When an
+	// existing video is changed, a new value is ignored.
 	OriginURL param.Opt[string] `json:"origin_url,omitzero"`
 	// Poster is your own static image which can be displayed before the video starts.
 	//
@@ -385,8 +386,9 @@ type Video struct {
 	DashURL string `json:"dash_url"`
 	// Additional text field for video description
 	Description string `json:"description"`
-	// ID of the directory where the video is stored.
-	DirectoryID int64 `json:"directory_id"`
+	// ID of the directory where the video is stored. "null" if the video is in the
+	// root.
+	DirectoryID int64 `json:"directory_id" api:"nullable"`
 	// Video duration in milliseconds. May differ from "origin_video_duration" value if
 	// the video was uploaded with clipping through the parameters "clip_start_seconds"
 	// and "clip_duration_seconds"
@@ -489,15 +491,26 @@ type Video struct {
 	OriginSize int64 `json:"origin_size"`
 	// URL to an original file from which the information for transcoding was taken.
 	//
-	// May contain a link for scenarios:
+	// The field is present in the full video entity: in single video, create and batch
+	// responses without the "fields" parameter. It is not returned in list and batch
+	// responses when "fields" is used, because it is not one of the allowed fields. It
+	// contains a link for scenarios:
 	//
-	// - If the video was downloaded from another origin
-	// - If the video is a recording of a live stream
-	// - Otherwise it is "null"
+	//   - If the video was downloaded from another origin
+	//   - If the video is a recording of a live stream
+	//   - Otherwise it is "null", for example when the video was uploaded directly from
+	//     a local device via TUS
 	//
-	// **Copy from another server** URL to an original file that was downloaded. Look
-	// at method "Copy from another server" in POST /videos. **Recording of an original
-	// live stream**
+	// **Copy from another server**
+	//
+	// URL to an original file that was downloaded. Look at method "Copy from another
+	// server" in POST /videos.
+	//
+	// The link is returned exactly as it was passed on creation. Do not put
+	// credentials or tokens into the link, use the "origin_http_headers" parameter for
+	// authorization instead. "origin_http_headers" itself is never returned.
+	//
+	// **Recording of an original live stream**
 	//
 	// URL to the original non-transcoded stream recording with original quality, saved
 	// in MP4 format. File is created immediately after the completion of the stream
@@ -524,7 +537,7 @@ type Video struct {
 	//
 	// This is a premium feature, available only upon request through your manager or
 	// support team.
-	OriginURL string `json:"origin_url"`
+	OriginURL string `json:"origin_url" api:"nullable"`
 	// Original video duration in milliseconds
 	OriginVideoDuration int64 `json:"origin_video_duration"`
 	// Poster is your own static image which can be displayed before the video begins

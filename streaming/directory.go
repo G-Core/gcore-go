@@ -7,11 +7,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 
 	"github.com/G-Core/gcore-go/internal/apijson"
+	"github.com/G-Core/gcore-go/internal/apiquery"
 	"github.com/G-Core/gcore-go/internal/requestconfig"
 	"github.com/G-Core/gcore-go/option"
+	"github.com/G-Core/gcore-go/packages/pagination"
 	"github.com/G-Core/gcore-go/packages/param"
 	"github.com/G-Core/gcore-go/packages/respjson"
 )
@@ -44,11 +47,58 @@ func (r *DirectoryService) New(ctx context.Context, body DirectoryNewParams, opt
 }
 
 // Change a directory name or move to another "parent_id".
-func (r *DirectoryService) Update(ctx context.Context, directoryID int64, body DirectoryUpdateParams, opts ...option.RequestOption) (res *DirectoryBase, err error) {
+func (r *DirectoryService) Update(ctx context.Context, directoryID int64, body DirectoryUpdateParams, opts ...option.RequestOption) (res *DirectoryResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	path := fmt.Sprintf("streaming/directories/%v", directoryID)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
+}
+
+// List of directories and videos at the root level of the client's video hosting.
+// For the hierarchical structure, use the "/directories/tree" method.
+//
+// Use the "id" of a directory from this list as "directory_id" when uploading
+// videos or creating subdirectories.
+//
+// The list is paginated. Use "page" and "per_page" to go through it. The
+// pagination data is returned in the "x-page", "x-per-page", "x-total" and
+// "x-total-pages" response headers. A page past the end returns an empty "items"
+// array.
+//
+// The items are sorted: directories first, then videos. Within each group the
+// newest items come first.
+func (r *DirectoryService) List(ctx context.Context, query DirectoryListParams, opts ...option.RequestOption) (res *pagination.PageStreamingItems[DirectoryContentItemUnion], err error) {
+	var raw *http.Response
+	opts = slices.Concat(r.Options, opts)
+	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
+	path := "streaming/directories"
+	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
+	if err != nil {
+		return nil, err
+	}
+	err = cfg.Execute()
+	if err != nil {
+		return nil, err
+	}
+	res.SetPageConfig(cfg, raw)
+	return res, nil
+}
+
+// List of directories and videos at the root level of the client's video hosting.
+// For the hierarchical structure, use the "/directories/tree" method.
+//
+// Use the "id" of a directory from this list as "directory_id" when uploading
+// videos or creating subdirectories.
+//
+// The list is paginated. Use "page" and "per_page" to go through it. The
+// pagination data is returned in the "x-page", "x-per-page", "x-total" and
+// "x-total-pages" response headers. A page past the end returns an empty "items"
+// array.
+//
+// The items are sorted: directories first, then videos. Within each group the
+// newest items come first.
+func (r *DirectoryService) ListAutoPaging(ctx context.Context, query DirectoryListParams, opts ...option.RequestOption) *pagination.PageStreamingItemsAutoPager[DirectoryContentItemUnion] {
+	return pagination.NewPageStreamingItemsAutoPager(r.List(ctx, query, opts...))
 }
 
 // Delete a directory **and all entities inside**.
@@ -72,10 +122,19 @@ func (r *DirectoryService) Delete(ctx context.Context, directoryID int64, opts .
 
 // Complete directory structure with contents. The structure contains both
 // subfolders and videos in a continuous list.
-func (r *DirectoryService) Get(ctx context.Context, directoryID int64, opts ...option.RequestOption) (res *Directory, err error) {
+//
+// The contents ("items") are paginated. Use "page" and "per_page" to go through
+// them. The pagination data is returned in the "x-page", "x-per-page", "x-total"
+// and "x-total-pages" response headers. A page past the end returns an empty
+// "items" array. The "items_count" field is the total number of objects in the
+// directory and is the same on every page.
+//
+// The items are sorted: subdirectories first, then videos. Within each group the
+// newest items come first.
+func (r *DirectoryService) Get(ctx context.Context, directoryID int64, query DirectoryGetParams, opts ...option.RequestOption) (res *Directory, err error) {
 	opts = slices.Concat(r.Options, opts)
 	path := fmt.Sprintf("streaming/directories/%v", directoryID)
-	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
 
@@ -124,7 +183,7 @@ func (r *DirectoriesTreeTree) UnmarshalJSON(data []byte) error {
 }
 
 type Directory struct {
-	Directory DirectoryDetail `json:"directory"`
+	Directory DirectoryDetail `json:"directory" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Directory   respjson.Field
@@ -147,7 +206,9 @@ type DirectoryBase struct {
 	// Time of creation. Datetime in ISO 8601 format.
 	CreatedAt string `json:"created_at"`
 	// Number of objects in this directory. Counting files and folders. The quantity is
-	// calculated only at one level (not recursively in all subfolders).
+	// calculated only at one level (not recursively in all subfolders). It is the
+	// total count and does not depend on the page of the paginated "items" or on the
+	// "search" parameter.
 	ItemsCount int64 `json:"items_count"`
 	// Title of the directory
 	Name string `json:"name"`
@@ -175,41 +236,32 @@ func (r *DirectoryBase) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-type DirectoryDetail struct {
-	// Contents of the directory, subdirectories and videos in one list. Empty array if
-	// the directory is empty.
-	Items []DirectoryDetailItemUnion `json:"items"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		Items       respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
-	} `json:"-"`
-	DirectoryBase
-}
-
-// Returns the unmodified JSON received from the API
-func (r DirectoryDetail) RawJSON() string { return r.JSON.raw }
-func (r *DirectoryDetail) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// DirectoryDetailItemUnion contains all possible properties and values from
-// [DirectoryVideo], [DirectoryItem].
+// DirectoryContentItemUnion contains all possible properties and values from
+// [DirectoryItem], [DirectoryVideo].
+//
+// Use the [DirectoryContentItemUnion.AsAny] method to switch on the variant.
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
-type DirectoryDetailItemUnion struct {
-	ID int64 `json:"id"`
+type DirectoryContentItemUnion struct {
+	ID        int64  `json:"id"`
+	ClientID  int64  `json:"client_id"`
+	CreatedAt string `json:"created_at"`
+	// This field is from variant [DirectoryItem].
+	ItemsCount int64  `json:"items_count"`
+	Name       string `json:"name"`
+	// This field is from variant [DirectoryItem].
+	ParentID  int64  `json:"parent_id"`
+	UpdatedAt string `json:"updated_at"`
+	// Any of "Directory", nil.
+	ItemType string `json:"item_type"`
 	// This field is from variant [DirectoryVideo].
 	AdID int64 `json:"ad_id"`
 	// This field is from variant [DirectoryVideo].
 	CDNViews int64 `json:"cdn_views"`
-	ClientID int64 `json:"client_id"`
 	// This field is from variant [DirectoryVideo].
 	ClientUserID int64 `json:"client_user_id"`
 	// This field is from variant [DirectoryVideo].
 	ConvertedVideos []DirectoryVideoConvertedVideo `json:"converted_videos"`
-	CreatedAt       string                         `json:"created_at"`
 	// This field is from variant [DirectoryVideo].
 	CustomIframeURL string `json:"custom_iframe_url"`
 	// This field is from variant [DirectoryVideo].
@@ -225,9 +277,7 @@ type DirectoryDetailItemUnion struct {
 	// This field is from variant [DirectoryVideo].
 	HlsCmafURL string `json:"hls_cmaf_url"`
 	// This field is from variant [DirectoryVideo].
-	HlsURL   string `json:"hls_url"`
-	ItemType string `json:"item_type"`
-	Name     string `json:"name"`
+	HlsURL string `json:"hls_url"`
 	// This field is from variant [DirectoryVideo].
 	OriginSize int64 `json:"origin_size"`
 	// This field is from variant [DirectoryVideo].
@@ -261,22 +311,22 @@ type DirectoryDetailItemUnion struct {
 	// This field is from variant [DirectoryVideo].
 	Status DirectoryVideoStatus `json:"status"`
 	// This field is from variant [DirectoryVideo].
-	StreamID  int64  `json:"stream_id"`
-	UpdatedAt string `json:"updated_at"`
+	StreamID int64 `json:"stream_id"`
 	// This field is from variant [DirectoryVideo].
 	Views int64 `json:"views"`
-	// This field is from variant [DirectoryItem].
-	ItemsCount int64 `json:"items_count"`
-	// This field is from variant [DirectoryItem].
-	ParentID int64 `json:"parent_id"`
-	JSON     struct {
+	JSON  struct {
 		ID                  respjson.Field
+		ClientID            respjson.Field
+		CreatedAt           respjson.Field
+		ItemsCount          respjson.Field
+		Name                respjson.Field
+		ParentID            respjson.Field
+		UpdatedAt           respjson.Field
+		ItemType            respjson.Field
 		AdID                respjson.Field
 		CDNViews            respjson.Field
-		ClientID            respjson.Field
 		ClientUserID        respjson.Field
 		ConvertedVideos     respjson.Field
-		CreatedAt           respjson.Field
 		CustomIframeURL     respjson.Field
 		DashURL             respjson.Field
 		Description         respjson.Field
@@ -285,8 +335,6 @@ type DirectoryDetailItemUnion struct {
 		Error               respjson.Field
 		HlsCmafURL          respjson.Field
 		HlsURL              respjson.Field
-		ItemType            respjson.Field
-		Name                respjson.Field
 		OriginSize          respjson.Field
 		OriginURL           respjson.Field
 		OriginVideoDuration respjson.Field
@@ -304,28 +352,45 @@ type DirectoryDetailItemUnion struct {
 		Slug                respjson.Field
 		Status              respjson.Field
 		StreamID            respjson.Field
-		UpdatedAt           respjson.Field
 		Views               respjson.Field
-		ItemsCount          respjson.Field
-		ParentID            respjson.Field
 		raw                 string
 	} `json:"-"`
 }
 
-func (u DirectoryDetailItemUnion) AsDirectoryVideo() (v DirectoryVideo) {
+func (u DirectoryContentItemUnion) AsDirectory() (v DirectoryItem) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
 
-func (u DirectoryDetailItemUnion) AsDirectoryItem() (v DirectoryItem) {
+func (u DirectoryContentItemUnion) AsDirectoryVideo() (v DirectoryVideo) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
 
 // Returns the unmodified JSON received from the API
-func (u DirectoryDetailItemUnion) RawJSON() string { return u.JSON.raw }
+func (u DirectoryContentItemUnion) RawJSON() string { return u.JSON.raw }
 
-func (r *DirectoryDetailItemUnion) UnmarshalJSON(data []byte) error {
+func (r *DirectoryContentItemUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+type DirectoryDetail struct {
+	// Contents of the directory, subdirectories and videos in one list. Paginated, see
+	// the "page" and "per_page" parameters. Empty array if the directory is empty or
+	// the page is past the end.
+	Items []DirectoryContentItemUnion `json:"items" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Items       respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+	DirectoryBase
+}
+
+// Returns the unmodified JSON received from the API
+func (r DirectoryDetail) RawJSON() string { return r.JSON.raw }
+func (r *DirectoryDetail) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -333,7 +398,7 @@ type DirectoryItem struct {
 	// Type of the entity: directory, or video
 	//
 	// Any of "Directory".
-	ItemType string `json:"item_type"`
+	ItemType string `json:"item_type" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ItemType    respjson.Field
@@ -349,10 +414,10 @@ func (r *DirectoryItem) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Response of the create directory method. The directory object is wrapped in the
+// Response with a single directory. The directory object is wrapped in the
 // "directory" key.
 type DirectoryResponse struct {
-	Directory DirectoryBase `json:"directory"`
+	Directory DirectoryBase `json:"directory" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Directory   respjson.Field
@@ -368,6 +433,10 @@ func (r *DirectoryResponse) UnmarshalJSON(data []byte) error {
 }
 
 type DirectoryVideo struct {
+	// Type of the entity: directory, or video
+	//
+	// Any of "Video".
+	ItemType DirectoryVideoItemType `json:"item_type" api:"required"`
 	// Video ID
 	ID int64 `json:"id"`
 	// ID of ad that should be shown. If empty the default ad is show. If there is no
@@ -422,8 +491,9 @@ type DirectoryVideo struct {
 	DashURL string `json:"dash_url"`
 	// Additional text field for video description
 	Description string `json:"description"`
-	// ID of the directory where the video is stored.
-	DirectoryID int64 `json:"directory_id"`
+	// ID of the directory where the video is stored. "null" if the video is in the
+	// root.
+	DirectoryID int64 `json:"directory_id" api:"nullable"`
 	// Video duration in milliseconds. May differ from "origin_video_duration" value if
 	// the video was uploaded with clipping through the parameters "clip_start_seconds"
 	// and "clip_duration_seconds"
@@ -492,10 +562,6 @@ type DirectoryVideo struct {
 	// in any manner or form. It is strongly advised not to store them in your database
 	// or cache them on your end.
 	HlsURL string `json:"hls_url"`
-	// Type of the entity: directory, or video
-	//
-	// Any of "Video".
-	ItemType DirectoryVideoItemType `json:"item_type"`
 	// Title of the video.
 	//
 	// Often used as a human-readable name of the video, but can contain any text you
@@ -509,15 +575,26 @@ type DirectoryVideo struct {
 	OriginSize int64 `json:"origin_size"`
 	// URL to an original file from which the information for transcoding was taken.
 	//
-	// May contain a link for scenarios:
+	// The field is present in the full video entity: in single video, create and batch
+	// responses without the "fields" parameter. It is not returned in list and batch
+	// responses when "fields" is used, because it is not one of the allowed fields. It
+	// contains a link for scenarios:
 	//
-	// - If the video was downloaded from another origin
-	// - If the video is a recording of a live stream
-	// - Otherwise it is "null"
+	//   - If the video was downloaded from another origin
+	//   - If the video is a recording of a live stream
+	//   - Otherwise it is "null", for example when the video was uploaded directly from
+	//     a local device via TUS
 	//
-	// **Copy from another server** URL to an original file that was downloaded. Look
-	// at method "Copy from another server" in POST /videos. **Recording of an original
-	// live stream**
+	// **Copy from another server**
+	//
+	// URL to an original file that was downloaded. Look at method "Copy from another
+	// server" in POST /videos.
+	//
+	// The link is returned exactly as it was passed on creation. Do not put
+	// credentials or tokens into the link, use the "origin_http_headers" parameter for
+	// authorization instead. "origin_http_headers" itself is never returned.
+	//
+	// **Recording of an original live stream**
 	//
 	// URL to the original non-transcoded stream recording with original quality, saved
 	// in MP4 format. File is created immediately after the completion of the stream
@@ -544,7 +621,7 @@ type DirectoryVideo struct {
 	//
 	// This is a premium feature, available only upon request through your manager or
 	// support team.
-	OriginURL string `json:"origin_url"`
+	OriginURL string `json:"origin_url" api:"nullable"`
 	// Original video duration in milliseconds
 	OriginVideoDuration int64 `json:"origin_video_duration"`
 	// Poster is your own static image which can be displayed before the video begins
@@ -653,6 +730,7 @@ type DirectoryVideo struct {
 	Views int64 `json:"views"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		ItemType            respjson.Field
 		ID                  respjson.Field
 		AdID                respjson.Field
 		CDNViews            respjson.Field
@@ -668,7 +746,6 @@ type DirectoryVideo struct {
 		Error               respjson.Field
 		HlsCmafURL          respjson.Field
 		HlsURL              respjson.Field
-		ItemType            respjson.Field
 		Name                respjson.Field
 		OriginSize          respjson.Field
 		OriginURL           respjson.Field
@@ -699,6 +776,13 @@ func (r DirectoryVideo) RawJSON() string { return r.JSON.raw }
 func (r *DirectoryVideo) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
+
+// Type of the entity: directory, or video
+type DirectoryVideoItemType string
+
+const (
+	DirectoryVideoItemTypeVideo DirectoryVideoItemType = "Video"
+)
 
 type DirectoryVideoConvertedVideo struct {
 	// ID of the converted file of the specific quality
@@ -858,13 +942,6 @@ func (r *DirectoryVideoConvertedVideo) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Type of the entity: directory, or video
-type DirectoryVideoItemType string
-
-const (
-	DirectoryVideoItemTypeVideo DirectoryVideoItemType = "Video"
-)
-
 // Method of recording a stream. Specifies the source from which the stream will be
 // recorded: original or transcoded.
 //
@@ -903,7 +980,8 @@ const (
 )
 
 type DirectoryNewParams struct {
-	// Title of the directory.
+	// Title of the directory, from 1 to 255 characters. The title must be unique among
+	// the directories with the same parent.
 	Name string `json:"name" api:"required"`
 	// ID of a parent directory. "null" if it's in the root.
 	ParentID param.Opt[int64] `json:"parent_id,omitzero"`
@@ -919,11 +997,12 @@ func (r *DirectoryNewParams) UnmarshalJSON(data []byte) error {
 }
 
 type DirectoryUpdateParams struct {
-	// Title of the directory. Omit this if you don't want to change.
-	Name param.Opt[string] `json:"name,omitzero"`
-	// ID of a parent directory. "null" if it's in the root. Omit this if you don't
-	// want to change.
+	// ID of a parent directory. Send "null" to move the directory to the root. Omit
+	// this if you don't want to change.
 	ParentID param.Opt[int64] `json:"parent_id,omitzero"`
+	// Title of the directory, from 1 to 255 characters. The title must be unique among
+	// the directories with the same parent. Omit this if you don't want to change.
+	Name param.Opt[string] `json:"name,omitzero"`
 	paramObj
 }
 
@@ -933,4 +1012,49 @@ func (r DirectoryUpdateParams) MarshalJSON() (data []byte, err error) {
 }
 func (r *DirectoryUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
+}
+
+type DirectoryListParams struct {
+	// Page number. Starts at 1.
+	Page param.Opt[int64] `query:"page,omitzero" json:"-"`
+	// Number of items (directories and videos) per page. The maximum is 100, a larger
+	// value is reduced to 100.
+	PerPage param.Opt[int64] `query:"per_page,omitzero" json:"-"`
+	// Case-insensitive search by part of the name or slug of directories and videos.
+	// When set, the search covers all levels of the client's directories, not only the
+	// root level. The characters "\_" and "%" in the search text work as wildcards
+	// (any one character, any number of characters).
+	Search param.Opt[string] `query:"search,omitzero" json:"-"`
+	paramObj
+}
+
+// URLQuery serializes [DirectoryListParams]'s query parameters as `url.Values`.
+func (r DirectoryListParams) URLQuery() (v url.Values, err error) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
+}
+
+type DirectoryGetParams struct {
+	// Page number. Starts at 1.
+	Page param.Opt[int64] `query:"page,omitzero" json:"-"`
+	// Number of directory items (subdirectories and videos) per page. The maximum is
+	// 100, a larger value is reduced to 100.
+	PerPage param.Opt[int64] `query:"per_page,omitzero" json:"-"`
+	// Case-insensitive search by part of the name or slug of subdirectories and
+	// videos. When set, the search covers all levels of the client's directories, not
+	// only the requested one. The characters "\_" and "%" in the search text work as
+	// wildcards (any one character, any number of characters). The "items_count" field
+	// does not depend on it.
+	Search param.Opt[string] `query:"search,omitzero" json:"-"`
+	paramObj
+}
+
+// URLQuery serializes [DirectoryGetParams]'s query parameters as `url.Values`.
+func (r DirectoryGetParams) URLQuery() (v url.Values, err error) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
 }

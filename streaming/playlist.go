@@ -390,7 +390,8 @@ type PlaylistVideo struct {
 	OriginHTTPHeaders string `json:"origin_http_headers"`
 	// URL to an original file which you want to copy from external storage. If
 	// specified, system will download the file and will use it as video source for
-	// transcoding.
+	// transcoding. The link can be set only when the video is created. When an
+	// existing video is changed, a new value is ignored.
 	OriginURL string `json:"origin_url"`
 	// Poster is your own static image which can be displayed before the video starts.
 	//

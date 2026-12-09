@@ -156,7 +156,10 @@ type Restream struct {
 	// - **true** — restream is enabled and can be started
 	// - **false** — restream is disabled.
 	//
-	// Default is true
+	// Default is true.
+	// Only active restreams count toward the restreams limit of your account. Creating
+	// or enabling an active restream over the limit returns HTTP 422 with
+	// `restreams_limit_exceeded`. Restreams with `active=false` are never counted.
 	Active bool `json:"active"`
 	// Client ID
 	ClientID int64 `json:"client_id"`
@@ -301,7 +304,10 @@ type RestreamNewParamsRestream struct {
 	// - **true** — restream is enabled and can be started
 	// - **false** — restream is disabled.
 	//
-	// Default is true
+	// Default is true.
+	// Only active restreams count toward the restreams limit of your account. Creating
+	// or enabling an active restream over the limit returns HTTP 422 with
+	// `restreams_limit_exceeded`. Restreams with `active=false` are never counted.
 	Active param.Opt[bool] `json:"active,omitzero"`
 	// Custom field where you can specify user ID in your system
 	ClientUserID param.Opt[int64] `json:"client_user_id,omitzero"`
@@ -396,7 +402,10 @@ type RestreamUpdateParamsRestream struct {
 	// - **true** — restream is enabled and can be started
 	// - **false** — restream is disabled.
 	//
-	// Default is true
+	// Default is true.
+	// Only active restreams count toward the restreams limit of your account. Creating
+	// or enabling an active restream over the limit returns HTTP 422 with
+	// `restreams_limit_exceeded`. Restreams with `active=false` are never counted.
 	Active param.Opt[bool] `json:"active,omitzero"`
 	// Custom field where you can specify user ID in your system
 	ClientUserID param.Opt[int64] `json:"client_user_id,omitzero"`

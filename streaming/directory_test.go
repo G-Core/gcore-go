@@ -68,6 +68,32 @@ func TestDirectoryUpdateWithOptionalParams(t *testing.T) {
 	}
 }
 
+func TestDirectoryListWithOptionalParams(t *testing.T) {
+	baseURL := "http://localhost:4010"
+	if envURL, ok := os.LookupEnv("TEST_API_BASE_URL"); ok {
+		baseURL = envURL
+	}
+	if !testutil.CheckTestServer(t, baseURL) {
+		return
+	}
+	client := gcore.NewClient(
+		option.WithBaseURL(baseURL),
+		option.WithAPIKey("My API Key"),
+	)
+	_, err := client.Streaming.Directories.List(context.TODO(), streaming.DirectoryListParams{
+		Page:    gcore.Int(1),
+		PerPage: gcore.Int(1),
+		Search:  gcore.String("search"),
+	})
+	if err != nil {
+		var apierr *gcore.Error
+		if errors.As(err, &apierr) {
+			t.Log(string(apierr.DumpRequest(true)))
+		}
+		t.Fatalf("err should be nil: %s", err.Error())
+	}
+}
+
 func TestDirectoryDelete(t *testing.T) {
 	baseURL := "http://localhost:4010"
 	if envURL, ok := os.LookupEnv("TEST_API_BASE_URL"); ok {
@@ -90,7 +116,7 @@ func TestDirectoryDelete(t *testing.T) {
 	}
 }
 
-func TestDirectoryGet(t *testing.T) {
+func TestDirectoryGetWithOptionalParams(t *testing.T) {
 	baseURL := "http://localhost:4010"
 	if envURL, ok := os.LookupEnv("TEST_API_BASE_URL"); ok {
 		baseURL = envURL
@@ -102,7 +128,15 @@ func TestDirectoryGet(t *testing.T) {
 		option.WithBaseURL(baseURL),
 		option.WithAPIKey("My API Key"),
 	)
-	_, err := client.Streaming.Directories.Get(context.TODO(), 0)
+	_, err := client.Streaming.Directories.Get(
+		context.TODO(),
+		0,
+		streaming.DirectoryGetParams{
+			Page:    gcore.Int(1),
+			PerPage: gcore.Int(1),
+			Search:  gcore.String("search"),
+		},
+	)
 	if err != nil {
 		var apierr *gcore.Error
 		if errors.As(err, &apierr) {

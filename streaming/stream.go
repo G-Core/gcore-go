@@ -57,14 +57,25 @@ func NewStreamService(opts ...option.RequestOption) (r StreamService) {
 // send streams outside the EU or US), then contact our Support Team.
 //
 // The output is HLS and MPEG-DASH with ABR. We transcode video for you by our
-// cloud-based infrastructure. ABR ladder supports all qualities from SD to 8K HDR
-// 60fps.
+// cloud-based infrastructure. Default ABR ladder is up to 1080p Full HD. Premium
+// encoding ABR ladder supports all qualities up to 8K HDR 60fps.
 //
-// All our streams are Low Latency enabled. We support a delay of ±4 seconds for
-// video streams by utilizing Common Media Application Format (CMAF) technology. So
-// you obtain latency from the traditional 30-50 seconds to ±4 seconds only by
-// default. If you need legacy non-low-latency HLS, then look at HLS MPEG-TS
-// delivery below.
+// All streams are Low Latency enabled. We support a delay of ±5 seconds for video
+// streams by utilizing Common Media Application Format (CMAF) technology. So you
+// obtain latency from the traditional ~30 seconds to ±5 seconds only by default.
+// If you need legacy non-low-latency HLS, then look at HLS MPEG-TS delivery below.
+//
+// **Limit of live streams:** the limit of simultaneous live streams is not checked
+// when you create or change a stream (including `active`), so these methods never
+// return a limit error. This is the same for PUSH and PULL streams and for all
+// protocols. A stream takes a slot only while it is live, so the limit is applied
+// later, when the video actually starts. A PUSH stream is rejected or dropped,
+// depending on the protocol (see the rejection reasons of `push_url_whip`). A PULL
+// stream is started asynchronously, long after the API call and without any link
+// to the state of the origin server, so the API has no error to return for it. If
+// there is no free slot, the pull is not started. The stream stays `active: true`
+// with `live: false` and starts automatically when another live stream stops and a
+// slot is free. Use the `live` field of the stream to see its real state.
 //
 // You have access to additional functions such as:
 //
@@ -84,7 +95,10 @@ func (r *StreamService) New(ctx context.Context, body StreamNewParams, opts ...o
 	return res, err
 }
 
-// Updates stream settings
+// Updates stream settings.
+//
+// The limit of live streams is not checked here, even when you change `active`. It
+// is applied when the video starts, see the description of "Create live stream".
 func (r *StreamService) Update(ctx context.Context, streamID int64, body StreamUpdateParams, opts ...option.RequestOption) (res *Stream, err error) {
 	opts = slices.Concat(r.Options, opts)
 	path := fmt.Sprintf("streaming/streams/%v", streamID)
@@ -174,7 +188,7 @@ func (r *StreamService) ClearDvr(ctx context.Context, streamID int64, opts ...op
 //
 // Playback URLs & Low Latency The platform provides several Adaptive Bitrate (ABR)
 // playback options. Modern delivery utilizes Common Media Application Format
-// (CMAF) to achieve Low Latency (±4 seconds):
+// (CMAF) to achieve Low Latency (±5 seconds):
 //
 //   - **LL-HLS (HLS CMAF)**: `hls_cmaf_url`. Recommended for most modern players to
 //     get aka Low Latency (LL-HLS).
@@ -360,12 +374,11 @@ type Stream struct {
 	// Low Latency support: YES.
 	//
 	// This is CMAF-based MPEG-DASH stream. Encoder and packager dynamically assemble
-	// the video stream with fMP4 fragments. Chunks have ±2-4 seconds duration
-	// depending on the settings. All chunks for DASH are transferred through CDN using
-	// chunk transfer technology, which allows to use all the advantages of low latency
-	// delivery of DASH.
+	// the video stream with fMP4 fragments. Chunks (segments) have 6 seconds duration.
+	// All chunks for DASH are transferred through CDN using chunk transfer technology,
+	// which allows to use all the advantages of low latency delivery of DASH.
 	//
-	//   - by default low latency is ±4 sec, because it's stable for almost all last-mile
+	//   - by default low latency is ±5 sec, because it's stable for almost all last-mile
 	//     use cases.
 	//   - and its possible to enable ±2 sec for DASH, just ask our Support Team.
 	//
@@ -406,14 +419,15 @@ type Stream struct {
 	// Low Latency support: YES.
 	//
 	// This is CMAF-based HLS stream. Encoder and packager dynamically assemble the
-	// video stream with fMP4 fragments. Chunks have ±2-4 seconds duration depending on
-	// the settings. All chunks for LL-HLS are transferred through CDN via dividing
-	// into parts (small segments `#EXT-X-PART` of 0.5-1.0 sec duration), which allows
-	// to use all the advantages of low latency delivery of LL-HLS.
+	// video stream with fMP4 fragments. Chunks (segments) have 6 seconds duration.
+	//
+	// All chunks for LL-HLS are transferred through CDN via dividing into parts (small
+	// segments `#EXT-X-PART` of 0.5 sec duration), which allows to use all the
+	// advantages of low latency delivery of LL-HLS.
 	//
 	//   - by default low latency is ±5 sec, because it's stable for almost all last-mile
 	//     use cases.
-	//   - and its possible to enable ±3 sec for LL-HLS, just ask our Support Team.
+	//   - and it's possible to decrease to ±3 sec for LL-HLS, just ask our Support Team.
 	//
 	// It is also possible to use modifier-attributes, which are described in the
 	// "hls_mpegts_url" field above. If you need to get MPEG-TS (.ts) chunks, look at
@@ -485,6 +499,8 @@ type Stream struct {
 	// main HLS CMAF. Both formats are sharing same segments size, manifest length
 	// (DVR), etc.
 	//
+	// Segment duration is 6 seconds.
+	//
 	// It is also possible to use additional modifier-attributes:
 	//
 	//   - ?`get_duration_sec`=true – Adds the real segment duration in seconds to chunk
@@ -504,11 +520,11 @@ type Stream struct {
 	// ```
 	// #EXTM3U
 	// #EXT-X-VERSION:6
-	// #EXT-X-TARGETDURATION:2
+	// #EXT-X-TARGETDURATION:6
 	// ...
-	// #EXTINF:2.000000,
+	// #EXTINF:6.000000,
 	// #EXT-X-PROGRAM-DATE-TIME:2025-08-14T08:15:00
-	// seg1.ts?duration_sec=2
+	// seg1.ts?duration_sec=6
 	// ...
 	// ```
 	HlsMpegtsURL string `json:"hls_mpegts_url"`
@@ -709,6 +725,9 @@ type Stream struct {
 	// - Stream disabled: HTTP 403, `X-Reason-Code: 2004`.
 	// - Client's live streams limit reached: HTTP 403, `X-Reason-Code: 2005`.
 	// - Client's status is not "active": HTTP 403, `X-Reason-Code: 2006`.
+	//
+	// The reason code is returned in the response headers only. The response body is
+	// not JSON, so do not parse it.
 	//
 	// Please note that only 1 connection and 1 protocol can be used at a single moment
 	// in time per unique stream key input. Trying to send 2+ connection requests into

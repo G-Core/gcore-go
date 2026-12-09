@@ -54,11 +54,13 @@ func NewVideoService(opts ...option.RequestOption) (r VideoService) {
 //     original video file (i.e. "https://domain.com/video.mp4"). After method
 //     execution file will be uploaded and will be sent to transcoding automatically,
 //     you don't have to do anything else. Use extra field `origin_http_headers` if
-//     authorization is required on the external server.
+//     authorization is required on the external server. The link is then returned in
+//     the `origin_url` field of the video entity.
 //   - **Direct upload from a local device** – If you need to upload video directly
 //     from your local device or from a mobile app, then use this method. Keep
-//     `origin_url` empty and use TUS protocol ([tus.io](https://tus.io)) to upload
-//     file. More details are here
+//     `origin_url` empty (the `origin_url` field of the video entity will be "null")
+//     and use TUS protocol ([tus.io](https://tus.io)) to upload file. More details
+//     are here
 //     ["Get TUS' upload"](/api-reference/streaming/videos/get-tus-parameters-for-direct-upload)
 //
 // After getting the video, it is processed through the queue. There are 2 priority
@@ -129,8 +131,12 @@ func (r *VideoService) New(ctx context.Context, body VideoNewParams, opts ...opt
 // Please note that some parameters are used on initial step (before transcoding)
 // only, so after transcoding there is no use in changing their values. For
 // example, "origin_url" parameter is used for downloading an original file from a
-// source and never used after transcoding; or "priority" parameter is used to set
-// priority of processing and never used after transcoding.
+// source and never used after transcoding (the link can be set only when the video
+// is created. Any new value of "origin_url" is ignored when the video is changed,
+// because the source file of an existing video cannot be replaced. The original
+// link stays visible in the "origin_url" field of the video entity); or "priority"
+// parameter is used to set priority of processing and never used after
+// transcoding.
 func (r *VideoService) Update(ctx context.Context, videoID int64, body VideoUpdateParams, opts ...option.RequestOption) (res *Video, err error) {
 	opts = slices.Concat(r.Options, opts)
 	path := fmt.Sprintf("streaming/videos/%v", videoID)
@@ -436,8 +442,9 @@ type VideoListResponse struct {
 	DashURL string `json:"dash_url"`
 	// Additional text field for video description
 	Description string `json:"description"`
-	// ID of the directory where the video is stored.
-	DirectoryID int64 `json:"directory_id"`
+	// ID of the directory where the video is stored. "null" if the video is in the
+	// root.
+	DirectoryID int64 `json:"directory_id" api:"nullable"`
 	// Video duration in milliseconds. May differ from "origin_video_duration" value if
 	// the video was uploaded with clipping through the parameters "clip_start_seconds"
 	// and "clip_duration_seconds"
@@ -519,15 +526,26 @@ type VideoListResponse struct {
 	OriginSize int64 `json:"origin_size"`
 	// URL to an original file from which the information for transcoding was taken.
 	//
-	// May contain a link for scenarios:
+	// The field is present in the full video entity: in single video, create and batch
+	// responses without the "fields" parameter. It is not returned in list and batch
+	// responses when "fields" is used, because it is not one of the allowed fields. It
+	// contains a link for scenarios:
 	//
-	// - If the video was downloaded from another origin
-	// - If the video is a recording of a live stream
-	// - Otherwise it is "null"
+	//   - If the video was downloaded from another origin
+	//   - If the video is a recording of a live stream
+	//   - Otherwise it is "null", for example when the video was uploaded directly from
+	//     a local device via TUS
 	//
-	// **Copy from another server** URL to an original file that was downloaded. Look
-	// at method "Copy from another server" in POST /videos. **Recording of an original
-	// live stream**
+	// **Copy from another server**
+	//
+	// URL to an original file that was downloaded. Look at method "Copy from another
+	// server" in POST /videos.
+	//
+	// The link is returned exactly as it was passed on creation. Do not put
+	// credentials or tokens into the link, use the "origin_http_headers" parameter for
+	// authorization instead. "origin_http_headers" itself is never returned.
+	//
+	// **Recording of an original live stream**
 	//
 	// URL to the original non-transcoded stream recording with original quality, saved
 	// in MP4 format. File is created immediately after the completion of the stream
@@ -554,7 +572,7 @@ type VideoListResponse struct {
 	//
 	// This is a premium feature, available only upon request through your manager or
 	// support team.
-	OriginURL string `json:"origin_url"`
+	OriginURL string `json:"origin_url" api:"nullable"`
 	// Original video duration in milliseconds
 	OriginVideoDuration int64 `json:"origin_video_duration"`
 	// Poster is your own static image which can be displayed before the video begins
@@ -939,7 +957,8 @@ type VideoListParams struct {
 	// dataset. Specify, if you need to get short response. The following fields are
 	// available for specifying: id, name, duration, status, `created_at`,
 	// `updated_at`, `hls_url`, screenshots, `converted_videos`, priority, `stream_id`.
-	// Example, ?fields=id,name,`hls_url`
+	// Example, ?fields=id,name,`hls_url`. Any other attribute name, for example
+	// "origin_url", is silently ignored and is not returned.
 	Fields param.Opt[string] `query:"fields,omitzero" json:"-"`
 	// Page number. Use it to list the paginated content
 	Page param.Opt[int64] `query:"page,omitzero" json:"-"`
@@ -980,7 +999,8 @@ type VideoNewMultipleParams struct {
 	// dataset. Specify, if you need to get short response. The following fields are
 	// available for specifying: id, name, duration, status, `created_at`,
 	// `updated_at`, `hls_url`, screenshots, `converted_videos`, priority. Example,
-	// ?fields=id,name,`hls_url`
+	// ?fields=id,name,`hls_url`. Any other attribute name, for example "origin_url",
+	// is silently ignored and is not returned.
 	Fields param.Opt[string]             `query:"fields,omitzero" json:"-"`
 	Videos []VideoNewMultipleParamsVideo `json:"videos,omitzero"`
 	paramObj

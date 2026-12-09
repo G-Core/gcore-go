@@ -59,9 +59,9 @@ func TestAITaskListWithOptionalParams(t *testing.T) {
 	)
 	_, err := client.Streaming.AITasks.List(context.TODO(), streaming.AITaskListParams{
 		DateCreated: gcore.String("date_created"),
-		Limit:       gcore.Int(0),
+		Limit:       gcore.Int(100),
 		Ordering:    streaming.AITaskListParamsOrderingTaskID,
-		Page:        gcore.Int(0),
+		Page:        gcore.Int(1),
 		Search:      gcore.String("search"),
 		Status:      streaming.AITaskListParamsStatusFailure,
 		TaskID:      gcore.String("182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e"),
@@ -88,7 +88,7 @@ func TestAITaskCancel(t *testing.T) {
 		option.WithBaseURL(baseURL),
 		option.WithAPIKey("My API Key"),
 	)
-	_, err := client.Streaming.AITasks.Cancel(context.TODO(), "task_id")
+	_, err := client.Streaming.AITasks.Cancel(context.TODO(), "182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e")
 	if err != nil {
 		var apierr *gcore.Error
 		if errors.As(err, &apierr) {
@@ -110,7 +110,7 @@ func TestAITaskGet(t *testing.T) {
 		option.WithBaseURL(baseURL),
 		option.WithAPIKey("My API Key"),
 	)
-	_, err := client.Streaming.AITasks.Get(context.TODO(), "task_id")
+	_, err := client.Streaming.AITasks.Get(context.TODO(), "182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e")
 	if err != nil {
 		var apierr *gcore.Error
 		if errors.As(err, &apierr) {

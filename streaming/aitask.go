@@ -2299,9 +2299,12 @@ func init() {
 type AITaskListParams struct {
 	// Time when task was created. Datetime in ISO 8601 format.
 	DateCreated param.Opt[string] `query:"date_created,omitzero" json:"-"`
-	// Number of results to return per page.
+	// Number of results to return per page. The default is 10, the maximum is 100, a
+	// larger value is reduced to 100. A value that is not a positive integer (0, a
+	// negative number, text) is replaced with the default 10, it is not rejected.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
-	// Page to view from task list, starting from 1
+	// Page to view from task list, starting from 1. A value below 1, a value that is
+	// not a number, and a page past the last one return 400.
 	Page param.Opt[int64] `query:"page,omitzero" json:"-"`
 	// This is an field for combined text search in the following fields: `task_id`,
 	// `task_name`, status, and `task_data`.
