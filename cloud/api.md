@@ -1187,6 +1187,7 @@ Response Types:
 
 - <a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud">cloud</a>.<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud#FlavorPrice">FlavorPrice</a>
 - <a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud">cloud</a>.<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud#PortPrice">PortPrice</a>
+- <a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud">cloud</a>.<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud#RouterPrice">RouterPrice</a>
 - <a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud">cloud</a>.<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud#ServerPrice">ServerPrice</a>
 
 ### Instances
@@ -1222,6 +1223,12 @@ Methods:
 Methods:
 
 - <code title="post /cloud/v1/projects/{project_id}/pricing/ports">client.Cloud.Pricing.Ports.<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud#PricingPortService.Preview">Preview</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, params <a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud">cloud</a>.<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud#PricingPortPreviewParams">PricingPortPreviewParams</a>) (\*<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud">cloud</a>.<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud#PortPrice">PortPrice</a>, <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
+
+### Routers
+
+Methods:
+
+- <code title="post /cloud/v1/projects/{project_id}/pricing/routers">client.Cloud.Pricing.Routers.<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud#PricingRouterService.Preview">Preview</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, params <a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud">cloud</a>.<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud#PricingRouterPreviewParams">PricingRouterPreviewParams</a>) (\*<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud">cloud</a>.<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud#RouterPrice">RouterPrice</a>, <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
 
 ### GPU
 

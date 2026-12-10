@@ -86,9 +86,9 @@ type CloudService struct {
 	AuditLogs         AuditLogService
 	CostReports       CostReportService
 	UsageReports      UsageReportService
-	// Pricing gives the prices of instances, bare metal servers and ports in all
-	// regions of the project: flavor prices, the price of a configuration before you
-	// create it, and the price of an existing server.
+	// Pricing gives the prices of instances, bare metal servers, ports and routers in
+	// all regions of the project: flavor prices, the price of a configuration before
+	// you create it, and the price of an existing server.
 	Pricing   PricingService
 	Databases DatabaseService
 	// Snapshot schedule policies describe when volume snapshots are taken and which

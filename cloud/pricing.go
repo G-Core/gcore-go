@@ -9,9 +9,9 @@ import (
 	"github.com/G-Core/gcore-go/packages/respjson"
 )
 
-// Pricing gives the prices of instances, bare metal servers and ports in all
-// regions of the project: flavor prices, the price of a configuration before you
-// create it, and the price of an existing server.
+// Pricing gives the prices of instances, bare metal servers, ports and routers in
+// all regions of the project: flavor prices, the price of a configuration before
+// you create it, and the price of an existing server.
 //
 // PricingService contains methods and other services that help with interacting
 // with the gcore API.
@@ -24,6 +24,7 @@ type PricingService struct {
 	Instances PricingInstanceService
 	Baremetal PricingBaremetalService
 	Ports     PricingPortService
+	Routers   PricingRouterService
 	// GPU pricing lists the public list prices of bare metal and virtual GPUs in EUR
 	// and USD.
 	GPU PricingGPUService
@@ -38,6 +39,7 @@ func NewPricingService(opts ...option.RequestOption) (r PricingService) {
 	r.Instances = NewPricingInstanceService(opts...)
 	r.Baremetal = NewPricingBaremetalService(opts...)
 	r.Ports = NewPricingPortService(opts...)
+	r.Routers = NewPricingRouterService(opts...)
 	r.GPU = NewPricingGPUService(opts...)
 	return
 }
@@ -278,6 +280,67 @@ const (
 	PriceVolumeSpecTypeStandard      PriceVolumeSpecType = "standard"
 	PriceVolumeSpecTypeUltra         PriceVolumeSpecType = "ultra"
 )
+
+type RouterPrice struct {
+	// Currency code.
+	Currency string `json:"currency" api:"required"`
+	// Discount in percent. 0 when there is no discount.
+	DiscountPercent float64 `json:"discount_percent" api:"required"`
+	// Price of the outgoing traffic through the router gateway. The totals do not
+	// include it. Null when the router has no gateway.
+	EgressTraffic RouterPriceEgressTraffic `json:"egress_traffic" api:"required"`
+	// Price per hour after the discount.
+	Hourly float64 `json:"hourly" api:"required"`
+	// Price per month after the discount.
+	Monthly float64 `json:"monthly" api:"required"`
+	// Price per month before the discount.
+	MonthlyBeforeDiscount float64 `json:"monthly_before_discount" api:"required"`
+	// Tax in percent. The traffic price includes it.
+	TaxPercent float64 `json:"tax_percent" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Currency              respjson.Field
+		DiscountPercent       respjson.Field
+		EgressTraffic         respjson.Field
+		Hourly                respjson.Field
+		Monthly               respjson.Field
+		MonthlyBeforeDiscount respjson.Field
+		TaxPercent            respjson.Field
+		ExtraFields           map[string]respjson.Field
+		raw                   string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r RouterPrice) RawJSON() string { return r.JSON.raw }
+func (r *RouterPrice) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Price of the outgoing traffic through the router gateway. The totals do not
+// include it. Null when the router has no gateway.
+type RouterPriceEgressTraffic struct {
+	// Discount in percent. 0 when there is no discount.
+	DiscountPercent float64 `json:"discount_percent" api:"required"`
+	// Price of one GB of used traffic after the discount.
+	PerGB float64 `json:"per_gb" api:"required"`
+	// Price of one GB before the discount.
+	PerGBBeforeDiscount float64 `json:"per_gb_before_discount" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		DiscountPercent     respjson.Field
+		PerGB               respjson.Field
+		PerGBBeforeDiscount respjson.Field
+		ExtraFields         map[string]respjson.Field
+		raw                 string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r RouterPriceEgressTraffic) RawJSON() string { return r.JSON.raw }
+func (r *RouterPriceEgressTraffic) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
 
 type ServerPrice struct {
 	// Price of the boot volume. Null when the body has no boot volume.
