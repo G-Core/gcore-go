@@ -39,18 +39,18 @@ func newUpdateFlowServer(actionTasks []string) *httptest.Server {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
 		case r.Method == http.MethodGet && strings.Contains(r.URL.Path, "/tasks/"):
-			// Shape captured from a real FINISHED update_router task on the Cloud API.
+			// Full shape of a FINISHED update_router task. All IDs are made up.
 			_ = json.NewEncoder(w).Encode(map[string]any{
-				"id":                  "6465bbb6-6009-4f2c-89e5-4ccffabdf98f",
+				"id":                  "00000000-0000-4000-8000-0000000000a2",
 				"state":               cloud.TaskStateFinished,
 				"task_type":           "update_router",
-				"client_id":           3621,
-				"user_id":             4585,
-				"user_client_id":      3621,
-				"project_id":          379987,
+				"client_id":           111,
+				"user_id":             222,
+				"user_client_id":      111,
+				"project_id":          333,
 				"region_id":           76,
 				"detailed_state":      nil,
-				"request_id":          "a5700e8820e3f8d6e30d8d814472a0ea",
+				"request_id":          "00000000000000000000000000000002",
 				"error":               nil,
 				"created_on":          "2026-07-01T13:33:36",
 				"updated_on":          "2026-07-01T13:33:37",

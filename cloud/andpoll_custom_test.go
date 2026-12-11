@@ -118,9 +118,9 @@ func newTaskFlowServer(cfg taskFlowConfig) *httptest.Server {
 		created[f] = []string{andPollCreatedID}
 	}
 
-	// task mirrors the shape of a real GET /v1/tasks/{id} response (captured from
-	// the Cloud API — a FINISHED create_fip task), so the custom parsing code is
-	// exercised against a realistic payload. state/error/created_resources are
+	// task has the full shape of a GET /v1/tasks/{id} response for a FINISHED
+	// create_fip task, so the custom parsing code is exercised against a
+	// realistic payload. All IDs are made up. state/error/created_resources are
 	// overridden per test; created_resources is a superset carrying one ID under
 	// every field so any NewAndPoll method finds its resource.
 	var errVal any
@@ -128,16 +128,16 @@ func newTaskFlowServer(cfg taskFlowConfig) *httptest.Server {
 		errVal = cfg.taskError
 	}
 	task := map[string]any{
-		"id":                  "50e2042d-761b-4f5a-b5bf-e11031c747b0",
+		"id":                  "00000000-0000-4000-8000-0000000000a1",
 		"state":               state,
 		"task_type":           "create_fip",
-		"client_id":           3621,
-		"user_id":             4585,
-		"user_client_id":      3621,
-		"project_id":          379987,
+		"client_id":           111,
+		"user_id":             222,
+		"user_client_id":      111,
+		"project_id":          333,
 		"region_id":           76,
 		"detailed_state":      nil,
-		"request_id":          "01601532933a3a7e7a71f935befd1dd1",
+		"request_id":          "00000000000000000000000000000001",
 		"error":               errVal,
 		"created_on":          "2026-07-01T13:37:14",
 		"updated_on":          "2026-07-01T13:37:17",

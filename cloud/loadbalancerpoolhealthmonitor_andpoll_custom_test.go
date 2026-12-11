@@ -66,7 +66,7 @@ func newHealthMonitorFlowServer(actionTasks []string) *httptest.Server {
 		switch {
 		case r.Method == http.MethodGet && strings.Contains(r.URL.Path, "/tasks/"):
 			_ = json.NewEncoder(w).Encode(map[string]any{
-				"id":                "50e2042d-761b-4f5a-b5bf-e11031c747b0",
+				"id":                "00000000-0000-4000-8000-0000000000a1",
 				"state":             cloud.TaskStateFinished,
 				"task_type":         "create_lbpool_health_monitor",
 				"created_resources": map[string]any{"healthmonitors": []string{healthMonitorAndPollID}},
