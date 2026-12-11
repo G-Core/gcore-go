@@ -1065,11 +1065,12 @@ Methods:
 Response Types:
 
 - <a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud">cloud</a>.<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud#K8SClusterVersion">K8SClusterVersion</a>
-- <a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud">cloud</a>.<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud#K8SClusterVersionList">K8SClusterVersionList</a>
+
+### Versions
 
 Methods:
 
-- <code title="get /cloud/v2/k8s/{project_id}/{region_id}/create_versions">client.Cloud.K8S.<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud#K8SService.ListVersions">ListVersions</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, params <a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud">cloud</a>.<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud#K8SListVersionsParams">K8SListVersionsParams</a>) (\*<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/packages/pagination">pagination</a>.<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/packages/pagination#OffsetPage">OffsetPage</a>[<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud">cloud</a>.<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud#K8SClusterVersion">K8SClusterVersion</a>], <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
+- <code title="get /cloud/v2/k8s/{project_id}/{region_id}/create_versions">client.Cloud.K8S.Versions.<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud#K8SVersionService.List">List</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, params <a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud">cloud</a>.<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud#K8SVersionListParams">K8SVersionListParams</a>) (\*<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/packages/pagination">pagination</a>.<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/packages/pagination#OffsetPage">OffsetPage</a>[<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud">cloud</a>.<a href="https://pkg.go.dev/github.com/G-Core/gcore-go/cloud#K8SClusterVersion">K8SClusterVersion</a>], <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
 
 ### Flavors
 

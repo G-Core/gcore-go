@@ -14,7 +14,7 @@ import (
 	"github.com/G-Core/gcore-go/option"
 )
 
-func TestK8SListVersionsWithOptionalParams(t *testing.T) {
+func TestK8SVersionListWithOptionalParams(t *testing.T) {
 	baseURL := "http://localhost:4010"
 	if envURL, ok := os.LookupEnv("TEST_API_BASE_URL"); ok {
 		baseURL = envURL
@@ -26,7 +26,7 @@ func TestK8SListVersionsWithOptionalParams(t *testing.T) {
 		option.WithBaseURL(baseURL),
 		option.WithAPIKey("My API Key"),
 	)
-	_, err := client.Cloud.K8S.ListVersions(context.TODO(), cloud.K8SListVersionsParams{
+	_, err := client.Cloud.K8S.Versions.List(context.TODO(), cloud.K8SVersionListParams{
 		ProjectID: gcore.Int(1),
 		RegionID:  gcore.Int(7),
 		Limit:     gcore.Int(1000),
