@@ -12,18 +12,20 @@ import (
 func listVersions(client *gcore.Client) []cloud.K8SClusterVersion {
 	fmt.Println("\n=== LIST K8S VERSIONS ===")
 
-	versions, err := client.Cloud.K8S.ListVersions(context.Background(), cloud.K8SListVersionsParams{})
-	if err != nil {
+	var versions []cloud.K8SClusterVersion
+	iter := client.Cloud.K8S.Versions.ListAutoPaging(context.Background(), cloud.K8SVersionListParams{})
+	for iter.Next() {
+		v := iter.Current()
+		versions = append(versions, v)
+		fmt.Printf("  %d. Version: %s\n", len(versions), v.Version)
+	}
+	if err := iter.Err(); err != nil {
 		log.Fatalf("Error listing k8s versions: %v", err)
 	}
 
-	for i, v := range versions.Results {
-		fmt.Printf("  %d. Version: %s\n", i+1, v.Version)
-	}
-
-	fmt.Printf("Total k8s versions: %d\n", len(versions.Results))
+	fmt.Printf("Total k8s versions: %d\n", len(versions))
 	fmt.Println("=========================")
-	return versions.Results
+	return versions
 }
 
 func pickCreateVersion(versions []cloud.K8SClusterVersion) string {
