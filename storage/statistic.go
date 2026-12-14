@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"time"
 
 	"github.com/G-Core/gcore-go/internal/apijson"
 	"github.com/G-Core/gcore-go/internal/requestconfig"
@@ -32,6 +33,21 @@ func NewStatisticService(opts ...option.RequestOption) (r StatisticService) {
 	r = StatisticService{}
 	r.Options = opts
 	return
+}
+
+// Returns how much of the monthly free allowance the authenticated client has used
+// in the current calendar month (UTC), per storage type and summed over all
+// regions. The numbers are the ones billing charges. A storage type without a free
+// tier, such as S3 Fast, is not listed; `results` is empty when the client's plan
+// has no free tier.
+func (r *StatisticService) GetFreeAllowance(ctx context.Context, query StatisticGetFreeAllowanceParams, opts ...option.RequestOption) (res *FreeAllowance, err error) {
+	if !param.IsOmitted(query.AcceptLanguage) {
+		opts = append(opts, option.WithHeader("Accept-Language", fmt.Sprintf("%v", query.AcceptLanguage.Value)))
+	}
+	opts = slices.Concat(r.Options, opts)
+	path := "storage/v4/free_allowance"
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
+	return res, err
 }
 
 // Consumption statistics is updated in near real-time as a standard practice.
@@ -66,6 +82,126 @@ func (r *StatisticService) GetUsageSeries(ctx context.Context, params StatisticG
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
+
+type FreeAllowance struct {
+	// End of the counted period, when the allowance resets (exclusive)
+	PeriodEnd time.Time `json:"period_end" api:"required" format:"date-time"`
+	// Start of the counted period: the 1st of the current month (UTC)
+	PeriodStart time.Time `json:"period_start" api:"required" format:"date-time"`
+	// Allowance per storage type; empty when the client's plan has no free tier
+	Results []FreeAllowanceStorageType `json:"results" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		PeriodEnd   respjson.Field
+		PeriodStart respjson.Field
+		Results     respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r FreeAllowance) RawJSON() string { return r.JSON.raw }
+func (r *FreeAllowance) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+type FreeAllowanceMetric struct {
+	// Usage above the allowance, billed at pay-as-you-go prices
+	Billable float64 `json:"billable" api:"required"`
+	// Free allowance for the month; never prorated
+	Limit float64 `json:"limit" api:"required"`
+	// Metric
+	//
+	// Any of "storage", "egress", "requests".
+	Name FreeAllowanceMetricName `json:"name" api:"required"`
+	// ok below the warning threshold, warning from it, exceeded once the allowance is
+	// used up
+	//
+	// Any of "ok", "warning", "exceeded".
+	Status FreeAllowanceMetricStatus `json:"status" api:"required"`
+	// Unit of used, limit and billable
+	//
+	// Any of "gib_month", "gb", "requests".
+	Unit FreeAllowanceMetricUnit `json:"unit" api:"required"`
+	// Usage in the period
+	Used float64 `json:"used" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Billable    respjson.Field
+		Limit       respjson.Field
+		Name        respjson.Field
+		Status      respjson.Field
+		Unit        respjson.Field
+		Used        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r FreeAllowanceMetric) RawJSON() string { return r.JSON.raw }
+func (r *FreeAllowanceMetric) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Metric
+type FreeAllowanceMetricName string
+
+const (
+	FreeAllowanceMetricNameStorage  FreeAllowanceMetricName = "storage"
+	FreeAllowanceMetricNameEgress   FreeAllowanceMetricName = "egress"
+	FreeAllowanceMetricNameRequests FreeAllowanceMetricName = "requests"
+)
+
+// ok below the warning threshold, warning from it, exceeded once the allowance is
+// used up
+type FreeAllowanceMetricStatus string
+
+const (
+	FreeAllowanceMetricStatusOk       FreeAllowanceMetricStatus = "ok"
+	FreeAllowanceMetricStatusWarning  FreeAllowanceMetricStatus = "warning"
+	FreeAllowanceMetricStatusExceeded FreeAllowanceMetricStatus = "exceeded"
+)
+
+// Unit of used, limit and billable
+type FreeAllowanceMetricUnit string
+
+const (
+	FreeAllowanceMetricUnitGibMonth FreeAllowanceMetricUnit = "gib_month"
+	FreeAllowanceMetricUnitGB       FreeAllowanceMetricUnit = "gb"
+	FreeAllowanceMetricUnitRequests FreeAllowanceMetricUnit = "requests"
+)
+
+type FreeAllowanceStorageType struct {
+	// Usage against the allowance, one entry per metric
+	Metrics []FreeAllowanceMetric `json:"metrics" api:"required"`
+	// Storage type
+	//
+	// Any of "standard", "sftp".
+	Type FreeAllowanceStorageTypeType `json:"type" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Metrics     respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r FreeAllowanceStorageType) RawJSON() string { return r.JSON.raw }
+func (r *FreeAllowanceStorageType) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Storage type
+type FreeAllowanceStorageTypeType string
+
+const (
+	FreeAllowanceStorageTypeTypeStandard FreeAllowanceStorageTypeType = "standard"
+	FreeAllowanceStorageTypeTypeSftp     FreeAllowanceStorageTypeType = "sftp"
+)
 
 type UsageSeries struct {
 	// a Clients grouped data
@@ -391,6 +527,11 @@ type StatisticGetUsageSeriesResponse struct {
 func (r StatisticGetUsageSeriesResponse) RawJSON() string { return r.JSON.raw }
 func (r *StatisticGetUsageSeriesResponse) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
+}
+
+type StatisticGetFreeAllowanceParams struct {
+	AcceptLanguage param.Opt[string] `header:"Accept-Language,omitzero" json:"-"`
+	paramObj
 }
 
 type StatisticGetUsageAggregatedParams struct {
