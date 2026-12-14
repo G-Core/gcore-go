@@ -338,10 +338,9 @@ func runAction(client *gcore.Client, serverID string, action cloud.BaremetalServ
 func rebuildServer(client *gcore.Client, serverID string, imageID string) error {
 	fmt.Println("\n=== REBUILD BAREMETAL SERVER ===")
 
-	// rebuild keeps the regional route, so it takes the region from the client. It returns the regional
-	// server model
+	// the rebuild erases the local disk. The server keeps its ID, flavor, ports and floating IPs
 	params := cloud.BaremetalServerRebuildParams{
-		ImageID: gcore.String(imageID),
+		ImageID: imageID,
 	}
 
 	server, err := client.Cloud.Baremetal.Servers.RebuildAndPoll(context.Background(), serverID, params)

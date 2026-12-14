@@ -248,7 +248,18 @@ func (r *BaremetalServerService) Get(ctx context.Context, serverID string, query
 	return res, err
 }
 
-// Rebuild a bare metal server with a new image while preserving its configuration.
+// Write a new OS image to the local disk of a bare metal server. The rebuild
+// erases all data on the disk. The server keeps its ID, flavor, ports and floating
+// IPs. The server keeps its user data and keypair. To change them, send
+// `user_data` or `ssh_key_id`. The image must suit the flavor of the server. A
+// Windows image needs `password`. The server must be active, stopped or in error,
+// not locked and without a running task. A stopped server stays stopped. A server
+// of a Kubernetes cluster changes only through Kubernetes. Returns the ID of the
+// task that rebuilds the server.
+//
+// With `?dry_run=true` the request runs every check and changes nothing. The
+// response holds an empty `tasks` array. A failed check returns the same error as
+// the real rebuild.
 func (r *BaremetalServerService) Rebuild(ctx context.Context, serverID string, params BaremetalServerRebuildParams, opts ...option.RequestOption) (res *TaskIDList, err error) {
 	opts = slices.Concat(r.Options, opts)
 	precfg, err := requestconfig.PreRequestOptions(opts...)
@@ -256,20 +267,15 @@ func (r *BaremetalServerService) Rebuild(ctx context.Context, serverID string, p
 		return nil, err
 	}
 	requestconfig.UseDefaultParam(&params.ProjectID, precfg.CloudProjectID)
-	requestconfig.UseDefaultParam(&params.RegionID, precfg.CloudRegionID)
 	if !params.ProjectID.Valid() {
 		err = errors.New("missing required project_id parameter")
-		return nil, err
-	}
-	if !params.RegionID.Valid() {
-		err = errors.New("missing required region_id parameter")
 		return nil, err
 	}
 	if serverID == "" {
 		err = errors.New("missing required server_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("cloud/v1/bminstances/%v/%v/%s/rebuild", params.ProjectID.Value, params.RegionID.Value, serverID)
+	path := fmt.Sprintf("cloud/v1/projects/%v/baremetal/servers/%s/rebuild", params.ProjectID.Value, serverID)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
@@ -1110,15 +1116,28 @@ type BaremetalServerGetParams struct {
 }
 
 type BaremetalServerRebuildParams struct {
-	// Project ID
+	// Project ID.
 	ProjectID param.Opt[int64] `path:"project_id,omitzero" api:"required" json:"-"`
-	// Region ID
-	RegionID param.Opt[int64] `path:"region_id,omitzero" api:"required" json:"-"`
-	// Image ID
-	ImageID param.Opt[string] `json:"image_id,omitzero"`
-	// String in base64 format. Must not be passed together with 'username' or
-	// 'password'. Examples of the `user_data`:
-	// https://cloudinit.readthedocs.io/en/latest/topics/examples.html
+	// OS image to write to the local disk of the server.
+	ImageID string `json:"image_id" api:"required" format:"uuid4"`
+	// Run every check of the real request and change nothing. The response has the
+	// status code and the schema of the real call, and an empty list of tasks. With
+	// `false`, the default, the request does the operation.
+	DryRun param.Opt[bool] `query:"dry_run,omitzero" json:"-"`
+	// Write-only. No response returns it. Windows: the image needs it, and it sets the
+	// Administrator password. A Windows password has 6 or more characters. It has
+	// characters of 3 of these groups: digits, lowercase letters, uppercase letters,
+	// symbols. It does not contain `admin`. Linux: it sets the password of the default
+	// user in new cloud-init user data. This user data replaces the current user data.
+	// You cannot send it with `user_data`.
+	Password param.Opt[string] `json:"password,omitzero" format:"password"`
+	// Keypair UUID to inject via cloud-init. If you omit it, the server keeps its
+	// current keypair.
+	SSHKeyID param.Opt[string] `json:"ssh_key_id,omitzero" format:"uuid4"`
+	// cloud-init user data (raw or base64) for the new image. The limit is 65535 bytes
+	// after base64 encoding. If you omit it, the server keeps its current user data.
+	// Windows: you can send it with `password`. Linux: you cannot send it with
+	// `password`.
 	UserData param.Opt[string] `json:"user_data,omitzero"`
 	paramObj
 }
@@ -1129,4 +1148,13 @@ func (r BaremetalServerRebuildParams) MarshalJSON() (data []byte, err error) {
 }
 func (r *BaremetalServerRebuildParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
+}
+
+// URLQuery serializes [BaremetalServerRebuildParams]'s query parameters as
+// `url.Values`.
+func (r BaremetalServerRebuildParams) URLQuery() (v url.Values, err error) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
 }

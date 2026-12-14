@@ -183,8 +183,7 @@ func newTaskFlowServer(cfg taskFlowConfig) *httptest.Server {
 			// The final resource fetch (or List). Most *AndPoll methods return this
 			// value unmodified, so an empty object suffices; but a few re-fetch the
 			// parent and search a nested collection for the just-created child
-			// (BaremetalRegionalServer via List.results, SecurityGroupRule via
-			// sg.security_group_rules), and
+			// (SecurityGroupRule via sg.security_group_rules), and
 			// InstanceImage.UploadAndPoll polls the image until it reports
 			// status "active" with a non-zero size. The superset below carries the
 			// created ID in each of those collections plus a settled image state so
@@ -224,13 +223,6 @@ var andPollMethods = []struct {
 	name   string
 	invoke func(ctx context.Context, client gcore.Client) error
 }{
-	{"BaremetalRegionalServer.DeleteAndPoll", func(ctx context.Context, client gcore.Client) error {
-		return client.Cloud.BaremetalRegional.Servers.DeleteAndPoll(ctx, "id", cloud.BaremetalRegionalServerDeleteParams{})
-	}},
-	{"BaremetalRegionalServer.NewAndPoll", func(ctx context.Context, client gcore.Client) error {
-		_, err := client.Cloud.BaremetalRegional.Servers.NewAndPoll(ctx, cloud.BaremetalRegionalServerNewParams{})
-		return err
-	}},
 	{"BaremetalServer.ActionAndPoll", func(ctx context.Context, client gcore.Client) error {
 		_, err := client.Cloud.Baremetal.Servers.ActionAndPoll(ctx, "id", cloud.BaremetalServerActionParams{})
 		return err
@@ -243,7 +235,7 @@ var andPollMethods = []struct {
 		return err
 	}},
 	{"BaremetalServer.RebuildAndPoll", func(ctx context.Context, client gcore.Client) error {
-		_, err := client.Cloud.Baremetal.Servers.RebuildAndPoll(ctx, "id", cloud.BaremetalServerRebuildParams{})
+		_, err := client.Cloud.Baremetal.Servers.RebuildAndPoll(ctx, "id", cloud.BaremetalServerRebuildParams{ImageID: andPollOtherID})
 		return err
 	}},
 	{"BaremetalServer.UpdateAndPoll", func(ctx context.Context, client gcore.Client) error {
@@ -663,7 +655,7 @@ func TestAndPollMethodsSucceed(t *testing.T) {
 // TestAndPollMethodsCount is a canary: if codegen or a spec change adds/removes
 // an *AndPoll method, this reminds us to keep the table in sync.
 func TestAndPollMethodsCount(t *testing.T) {
-	const want = 114
+	const want = 112
 	if got := len(andPollMethods); got != want {
 		t.Fatalf("andPollMethods has %d entries, want %d; update the table in this file", got, want)
 	}
@@ -1883,146 +1875,6 @@ func TestBaremetalServerAndPollTaskTimeout(t *testing.T) {
 	}
 }
 
-// baremetalRegionalServer is a legacy bare metal server, as the regional routes return it
-var baremetalRegionalServer = map[string]any{
-	"id":        andPollCreatedID,
-	"name":      "bm-1",
-	"region_id": 1,
-	"status":    "ACTIVE",
-	"vm_state":  "active",
-	"addresses": map[string]any{
-		"public": []map[string]any{{"addr": "203.0.113.5", "type": "fixed", "interface_name": "eth0", "subnet_id": andPollOtherID, "subnet_name": "public"}},
-	},
-	"flavor": map[string]any{"flavor_id": "bm2-hf-small", "flavor_name": "bm2-hf-small", "vcpus": 8, "ram": 65536},
-}
-
-// uuidLog records the uuid filters of the regional List. It is safe for concurrent use
-type uuidLog struct {
-	mu   sync.Mutex
-	list []string
-}
-
-// regionalList returns a handler for the regional List. It answers with one legacy server and records the uuid filter
-func (l *uuidLog) regionalList(w http.ResponseWriter, r *http.Request) {
-	l.mu.Lock()
-	l.list = append(l.list, r.URL.Query().Get("uuid"))
-	l.mu.Unlock()
-	_ = json.NewEncoder(w).Encode(map[string]any{"count": 1, "results": []map[string]any{baremetalRegionalServer}})
-}
-
-func (l *uuidLog) all() []string {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return slices.Clone(l.list)
-}
-
-// TestBaremetalRegionalServerAndPoll checks that the legacy bare metal helpers keep the regional routes, the
-// legacy task key created_resources.instances and the regional List by UUID
-func TestBaremetalRegionalServerAndPoll(t *testing.T) {
-	const (
-		createReq = "POST /cloud/v1/bminstances/1/1"
-		deleteReq = "DELETE /cloud/v1/bminstances/1/1/" + andPollCreatedID
-		listReq   = "GET /cloud/v1/bminstances/1/1"
-		pollReq   = "GET /cloud/v1/tasks/task-1"
-	)
-	newServer := func(ctx context.Context, client gcore.Client) (*cloud.BaremetalRegionalServer, error) {
-		return client.Cloud.BaremetalRegional.Servers.NewAndPoll(ctx, cloud.BaremetalRegionalServerNewParams{})
-	}
-	deleteServer := func(ctx context.Context, client gcore.Client) (*cloud.BaremetalRegionalServer, error) {
-		return nil, client.Cloud.BaremetalRegional.Servers.DeleteAndPoll(ctx, andPollCreatedID, cloud.BaremetalRegionalServerDeleteParams{})
-	}
-	empty := []string{}
-	var uuids uuidLog
-
-	runAndPollCases(t, []andPollCase[cloud.BaremetalRegionalServer]{
-		{
-			name:         "NewAndPoll",
-			cfg:          taskFlowConfig{resourceGet: uuids.regionalList},
-			invoke:       newServer,
-			wantResource: true,
-			wantRequests: []string{createReq, pollReq, listReq},
-		},
-		{
-			name: "NewAndPoll/only the legacy instances key",
-			cfg: taskFlowConfig{resourceGet: uuids.regionalList, taskOverrides: map[string]taskOverride{
-				"task-1": {created: map[string]any{"instances": []string{andPollCreatedID}}},
-			}},
-			invoke:       newServer,
-			wantResource: true,
-			wantRequests: []string{createReq, pollReq, listReq},
-		},
-		{
-			// the legacy helper does not read the key of the global create
-			name: "NewAndPoll/only the global baremetal_server key",
-			cfg: taskFlowConfig{resourceGet: uuids.regionalList, taskOverrides: map[string]taskOverride{
-				"task-1": {created: map[string]any{"baremetal_server": []string{andPollCreatedID}}},
-			}},
-			invoke:       newServer,
-			wantErr:      "expected exactly one bare metal server",
-			wantRequests: []string{createReq, pollReq},
-		},
-		{
-			name:         "NewAndPoll/task failed",
-			cfg:          taskFlowConfig{taskState: cloud.TaskStateError, taskError: "boom"},
-			invoke:       newServer,
-			wantErr:      "boom",
-			wantRequests: []string{createReq, pollReq},
-		},
-		{
-			name:         "NewAndPoll/no task",
-			cfg:          taskFlowConfig{actionTasks: &empty},
-			invoke:       newServer,
-			wantErr:      "expected exactly one task",
-			wantRequests: []string{createReq},
-		},
-		{
-			name:         "DeleteAndPoll",
-			invoke:       deleteServer,
-			wantRequests: []string{deleteReq, pollReq},
-		},
-		{
-			name:         "DeleteAndPoll/task failed",
-			cfg:          taskFlowConfig{taskState: cloud.TaskStateError, taskError: "boom"},
-			invoke:       deleteServer,
-			wantErr:      "boom",
-			wantRequests: []string{deleteReq, pollReq},
-		},
-		{
-			name:         "DeleteAndPoll/no task",
-			cfg:          taskFlowConfig{actionTasks: &empty},
-			invoke:       deleteServer,
-			wantErr:      "expected at least one task",
-			wantRequests: []string{deleteReq},
-		},
-	}, func(s *cloud.BaremetalRegionalServer) string { return s.ID })
-
-	if got, want := uuids.all(), []string{andPollCreatedID, andPollCreatedID}; !slices.Equal(got, want) {
-		t.Errorf("uuid filters of the regional List = %q, want %q", got, want)
-	}
-}
-
-// TestBaremetalRegionalServerNewAndPollCapture checks that the legacy NewAndPoll writes the legacy server
-// JSON, not the task JSON, to the WithResponseBodyInto destination
-func TestBaremetalRegionalServerNewAndPollCapture(t *testing.T) {
-	var uuids uuidLog
-	server := newTaskFlowServer(taskFlowConfig{resourceGet: uuids.regionalList})
-	defer server.Close()
-	client := newTaskFlowClient(server)
-
-	var raw []byte
-	res, err := client.Cloud.BaremetalRegional.Servers.NewAndPoll(context.Background(), cloud.BaremetalRegionalServerNewParams{}, option.WithResponseBodyInto(&raw))
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	wantRegionalServerJSON(t, raw)
-	if res.VmState != cloud.BaremetalRegionalServerVmStateActive {
-		t.Errorf("VmState = %q, want %q", res.VmState, cloud.BaremetalRegionalServerVmStateActive)
-	}
-}
-
-// TestBaremetalServerRebuildAndPoll checks that RebuildAndPoll keeps the regional rebuild route and waits
-// only for the first task. It reads the server with the regional List, returns the legacy server and writes
-// the legacy server JSON to the WithResponseBodyInto destination
 // TestBaremetalServerAndPollClientCapture checks a WithResponseBodyInto of the client. The helpers must still
 // decode the task lists, and the capture must get only the final server JSON
 func TestBaremetalServerAndPollClientCapture(t *testing.T) {
@@ -2046,6 +1898,13 @@ func TestBaremetalServerAndPollClientCapture(t *testing.T) {
 			res, err := client.Cloud.Baremetal.Servers.ActionAndPoll(ctx, andPollCreatedID, cloud.BaremetalServerActionParams{
 				Action: cloud.BaremetalServerActionParamsActionStop,
 			})
+			if err != nil {
+				return "", err
+			}
+			return res.ID, nil
+		},
+		"RebuildAndPoll": func(ctx context.Context, client gcore.Client) (string, error) {
+			res, err := client.Cloud.Baremetal.Servers.RebuildAndPoll(ctx, andPollCreatedID, cloud.BaremetalServerRebuildParams{ImageID: andPollOtherID})
 			if err != nil {
 				return "", err
 			}
@@ -2084,70 +1943,46 @@ func TestBaremetalServerAndPollClientCapture(t *testing.T) {
 		})
 	}
 
-	t.Run("RebuildAndPoll", func(t *testing.T) {
-		var uuids uuidLog
-		ts := newTaskFlowServer(taskFlowConfig{resourceGet: uuids.regionalList})
-		defer ts.Close()
-		var raw []byte
-		client := newTaskFlowClient(ts, option.WithResponseBodyInto(&raw))
-		res, err := client.Cloud.Baremetal.Servers.RebuildAndPoll(context.Background(), andPollCreatedID, cloud.BaremetalServerRebuildParams{})
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if res.ID != andPollCreatedID {
-			t.Errorf("server = %+v, want the legacy server", res)
-		}
-		wantRegionalServerJSON(t, raw)
-	})
 }
 
+// TestBaremetalServerRebuildAndPoll checks that RebuildAndPoll uses the global rebuild route, waits for every
+// task and reads the server with the global Get
 func TestBaremetalServerRebuildAndPoll(t *testing.T) {
 	const (
-		rebuildReq = "POST /cloud/v1/bminstances/1/1/" + andPollCreatedID + "/rebuild"
-		pollReq    = "GET /cloud/v1/tasks/task-1"
-		listReq    = "GET /cloud/v1/bminstances/1/1"
+		rebuildReq = "POST /cloud/v1/projects/1/baremetal/servers/" + andPollCreatedID + "/rebuild"
+		getReq     = "GET /cloud/v1/projects/1/baremetal/servers/" + andPollCreatedID
 	)
 	twoTasks := []string{"task-1", "task-2"}
 	var requests requestLog
-	var uuids uuidLog
-	server := newTaskFlowServer(taskFlowConfig{actionTasks: &twoTasks, requests: &requests, resourceGet: uuids.regionalList})
+	server := newTaskFlowServer(taskFlowConfig{
+		actionTasks: &twoTasks,
+		requests:    &requests,
+		resource:    map[string]any{"id": andPollCreatedID, "name": "bm-1", "flavor_name": "bm2-hf-small"},
+	})
 	defer server.Close()
 	client := newTaskFlowClient(server)
 
-	var raw []byte
 	res, err := client.Cloud.Baremetal.Servers.RebuildAndPoll(context.Background(), andPollCreatedID, cloud.BaremetalServerRebuildParams{
-		ImageID: gcore.String(andPollOtherID),
-	}, option.WithResponseBodyInto(&raw))
+		ImageID: andPollOtherID,
+	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if got, want := requests.all(), []string{rebuildReq, pollReq, listReq}; !slices.Equal(got, want) {
+	want := []string{rebuildReq, "GET /cloud/v1/tasks/task-1", "GET /cloud/v1/tasks/task-2", getReq}
+	if got := requests.all(); !slices.Equal(got, want) {
 		t.Errorf("requests = %q, want %q", got, want)
 	}
-	if got, want := uuids.all(), []string{andPollCreatedID}; !slices.Equal(got, want) {
-		t.Errorf("uuid filters of the regional List = %q, want %q", got, want)
+	if res.ID != andPollCreatedID || res.FlavorName != "bm2-hf-small" {
+		t.Errorf("server = %+v, want the global server", res)
 	}
-	if res.ID != andPollCreatedID || res.VmState != cloud.BaremetalRegionalServerVmStateActive || res.Flavor.FlavorID != "bm2-hf-small" {
-		t.Errorf("server = %+v, want the legacy server", res)
-	}
-	if addresses := res.Addresses["public"]; len(addresses) != 1 || addresses[0].Addr != "203.0.113.5" {
-		t.Errorf("Addresses = %+v, want the legacy addresses", res.Addresses)
-	}
-	wantRegionalServerJSON(t, raw)
-}
 
-// wantRegionalServerJSON checks that raw is the JSON of baremetalRegionalServer
-func wantRegionalServerJSON(t *testing.T, raw []byte) {
-	t.Helper()
-	var captured map[string]any
-	if err := json.Unmarshal(raw, &captured); err != nil {
-		t.Fatalf("captured body %q is not JSON: %v", raw, err)
-	}
-	if captured["id"] != andPollCreatedID || captured["vm_state"] != "active" || captured["addresses"] == nil {
-		t.Errorf("captured body = %s, want the legacy server JSON", raw)
-	}
-	if _, ok := captured["task_type"]; ok {
-		t.Errorf("captured body = %s, want the server JSON, not the task JSON", raw)
+	requests = requestLog{}
+	_, err = client.Cloud.Baremetal.Servers.RebuildAndPoll(context.Background(), andPollCreatedID, cloud.BaremetalServerRebuildParams{
+		ImageID: andPollOtherID,
+		DryRun:  gcore.Bool(true),
+	})
+	if err == nil || len(requests.all()) != 0 {
+		t.Errorf("dry run: err = %v, requests = %q, want an error and no request", err, requests.all())
 	}
 }
 

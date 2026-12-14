@@ -13,7 +13,6 @@ import (
 
 	"github.com/G-Core/gcore-go/internal/requestconfig"
 	"github.com/G-Core/gcore-go/option"
-	"github.com/G-Core/gcore-go/packages/param"
 )
 
 // NewAndPoll creates a bare metal server, waits for every task of the create and returns the new server.
@@ -154,67 +153,40 @@ func (r *BaremetalServerService) DeleteAndPoll(ctx context.Context, serverID str
 	return err
 }
 
-// RebuildAndPoll rebuild bare metal server and poll for the completion of the first task.  Use the [TaskService.Poll]
-// method if you need to poll for all tasks.
+// RebuildAndPoll rebuilds a bare metal server, waits for every task of the rebuild and returns the server.
+// It returns an error when the response has no task or when a task fails. The rebuild erases all data on
+// the local disk of the server.
 //
-// The rebuild route is regional, so RebuildAndPoll reads the server with the regional List of
-// [BaremetalRegionalServerService] and returns the regional model [BaremetalRegionalServer]. With
-// option.WithResponseBodyInto, it writes the JSON of that regional server.
-func (r *BaremetalServerService) RebuildAndPoll(ctx context.Context, serverID string, params BaremetalServerRebuildParams, opts ...option.RequestOption) (v *BaremetalRegionalServer, err error) {
-	// Exclude WithResponseBodyInto for the action (Rebuild returns TaskIDList, must deserialize properly)
-	actionOpts := requestconfig.ExcludeResponseBodyInto(opts...)
-	resource, err := r.withoutResponseCapture().Rebuild(ctx, serverID, params, actionOpts...)
+// All tasks share one configured polling timeout and respect the caller's deadline. After the tasks finish,
+// RebuildAndPoll calls Get once and returns its result or error. Each HTTP request uses the SDK retry
+// policy, including [option.WithMaxRetries].
+//
+// RebuildAndPoll does not support dry runs, because a dry run creates no task. With DryRun set to true, or
+// with a dry_run query option, it returns an error and sends no request. Use the
+// [BaremetalServerService.Rebuild] method for a dry run. [option.WithResponseBodyInto] captures only the
+// final server JSON. [option.WithResponseInto] captures the action and then the Get responses, but task
+// reads do not overwrite it.
+func (r *BaremetalServerService) RebuildAndPoll(ctx context.Context, serverID string, params BaremetalServerRebuildParams, opts ...option.RequestOption) (*BaremetalServer, error) {
+	allOpts := slices.Concat(r.Options, opts)
+	precfg, err := preparePoll("RebuildAndPoll", "Rebuild", params.DryRun, params, allOpts)
 	if err != nil {
-		return
+		return nil, err
 	}
+	svc := NewBaremetalServerService()
 
-	precfg, err := requestconfig.PreRequestOptions(slices.Concat(r.Options, opts)...)
+	// exclude WithResponseBodyInto, because Rebuild must decode the task list
+	resource, err := svc.Rebuild(ctx, serverID, params, requestconfig.ExcludeResponseBodyInto(allOpts...)...)
 	if err != nil {
-		return
+		return nil, err
 	}
-
-	if len(resource.Tasks) == 0 {
-		return nil, errors.New("expected at least one task to be created")
-	}
-	taskID := resource.Tasks[0]
-	// Exclude WithResponseBodyInto and clear request body for Poll (returns Task, must deserialize properly)
-	pollOpts := slices.Concat(
-		requestconfig.ExcludeResponseBodyInto(opts...),
-		[]option.RequestOption{requestconfig.WithoutRequestBody()},
-	)
-	_, err = newTaskService(requestconfig.ExcludeResponseBodyInto(r.Options...)...).Poll(ctx, taskID, pollOpts...)
-	if err != nil {
-		return
-	}
-
-	// Use the regional List to find the rebuilt server
-	var listParams BaremetalRegionalServerListParams
-	requestconfig.UseDefaultParam(&params.ProjectID, precfg.CloudProjectID)
-	requestconfig.UseDefaultParam(&params.RegionID, precfg.CloudRegionID)
-	listParams.ProjectID = params.ProjectID
-	listParams.RegionID = params.RegionID
-	listParams.Uuid = param.NewOpt(serverID)
-
-	// Exclude WithResponseBodyInto and clear request body for List
-	listOpts := slices.Concat(
-		requestconfig.ExcludeResponseBodyInto(opts...),
-		[]option.RequestOption{requestconfig.WithoutRequestBody()},
-	)
-	regional := NewBaremetalRegionalServerService(requestconfig.ExcludeResponseBodyInto(r.Options...)...)
-	servers, err := regional.List(ctx, listParams, listOpts...)
-	if err != nil {
-		return
-	}
-
-	if len(servers.Results) == 0 {
-		return nil, errors.New("server not found after rebuild")
-	}
-
-	if err := r.captureResponse(opts, servers.Results[0].RawJSON()); err != nil {
+	if _, err := waitForTasks(ctx, resource.Tasks, "task", precfg, allOpts); err != nil {
 		return nil, err
 	}
 
-	return &servers.Results[0], nil
+	requestconfig.UseDefaultParam(&params.ProjectID, precfg.CloudProjectID)
+	return getFinalResource(ctx, allOpts, func(ctx context.Context, opts ...option.RequestOption) (*BaremetalServer, error) {
+		return svc.Get(ctx, serverID, BaremetalServerGetParams{ProjectID: params.ProjectID}, opts...)
+	})
 }
 
 // createdBaremetalServerID returns the one server ID in created_resources.instances of the tasks

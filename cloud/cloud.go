@@ -66,10 +66,7 @@ type CloudService struct {
 	// in any region of the project.
 	PlacementGroups PlacementGroupService
 	Baremetal       BaremetalService
-	// Region-pathed bare metal servers and flavors. This client is temporary, and a
-	// future release will remove it. Use `cloud.baremetal` in new code.
-	BaremetalRegional BaremetalRegionalService
-	Registries        RegistryService
+	Registries      RegistryService
 	// File shares provide NFS-based shared storage that can be mounted by virtual
 	// machines and Kubernetes clusters for persistent data.
 	FileShares          FileShareService
@@ -123,7 +120,6 @@ func NewCloudService(opts ...option.RequestOption) (r CloudService) {
 	r.Inference = NewInferenceService(opts...)
 	r.PlacementGroups = NewPlacementGroupService(opts...)
 	r.Baremetal = NewBaremetalService(opts...)
-	r.BaremetalRegional = NewBaremetalRegionalService(opts...)
 	r.Registries = NewRegistryService(opts...)
 	r.FileShares = NewFileShareService(opts...)
 	r.BillingReservations = NewBillingReservationService(opts...)
@@ -162,80 +158,6 @@ func (r AllowedAddressPairs) RawJSON() string { return r.JSON.raw }
 func (r *AllowedAddressPairs) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
-
-// Bare metal flavor schema
-type BaremetalRegionalFlavor struct {
-	// Flavor architecture type
-	Architecture string `json:"architecture" api:"required"`
-	// Number of available instances of given configuration. The value is null if it is
-	// not loaded.
-	Capacity int64 `json:"capacity" api:"required"`
-	// Currency code. The value is null if the price is not available.
-	CurrencyCode string `json:"currency_code" api:"required"`
-	// Disabled flavor flag
-	Disabled bool `json:"disabled" api:"required"`
-	// Flavor ID is the same as name
-	FlavorID string `json:"flavor_id" api:"required"`
-	// Flavor name
-	FlavorName string `json:"flavor_name" api:"required"`
-	// Additional hardware description
-	HardwareDescription map[string]string `json:"hardware_description" api:"required"`
-	// Flavor operating system
-	OsType string `json:"os_type" api:"required"`
-	// Price per hour. The value is null if the price is not available.
-	PricePerHour float64 `json:"price_per_hour" api:"required"`
-	// Price per month. The value is null if the price is not available.
-	PricePerMonth float64 `json:"price_per_month" api:"required"`
-	// Price status for the UI. The value is null if the price is not available.
-	//
-	// Any of "error", "hide", "show".
-	PriceStatus BaremetalRegionalFlavorPriceStatus `json:"price_status" api:"required"`
-	// RAM size in MiB
-	Ram int64 `json:"ram" api:"required"`
-	// Number of available instances of given flavor from reservations. The value is
-	// null if it is not loaded.
-	ReservedCapacity int64 `json:"reserved_capacity" api:"required"`
-	// Flavor resource class for mapping to hardware capacity. The value is null if the
-	// flavor has no resource class.
-	ResourceClass string `json:"resource_class" api:"required"`
-	// Virtual CPU count. For bare metal flavors, it's a physical CPU count
-	Vcpus int64 `json:"vcpus" api:"required"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		Architecture        respjson.Field
-		Capacity            respjson.Field
-		CurrencyCode        respjson.Field
-		Disabled            respjson.Field
-		FlavorID            respjson.Field
-		FlavorName          respjson.Field
-		HardwareDescription respjson.Field
-		OsType              respjson.Field
-		PricePerHour        respjson.Field
-		PricePerMonth       respjson.Field
-		PriceStatus         respjson.Field
-		Ram                 respjson.Field
-		ReservedCapacity    respjson.Field
-		ResourceClass       respjson.Field
-		Vcpus               respjson.Field
-		ExtraFields         map[string]respjson.Field
-		raw                 string
-	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BaremetalRegionalFlavor) RawJSON() string { return r.JSON.raw }
-func (r *BaremetalRegionalFlavor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// Price status for the UI. The value is null if the price is not available.
-type BaremetalRegionalFlavorPriceStatus string
-
-const (
-	BaremetalRegionalFlavorPriceStatusError BaremetalRegionalFlavorPriceStatus = "error"
-	BaremetalRegionalFlavorPriceStatusHide  BaremetalRegionalFlavorPriceStatus = "hide"
-	BaremetalRegionalFlavorPriceStatusShow  BaremetalRegionalFlavorPriceStatus = "show"
-)
 
 type BlackholePort struct {
 	// A date-time string giving the time that the alarm ended. If not yet ended, time

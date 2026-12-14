@@ -277,12 +277,14 @@ func TestBaremetalServerRebuildWithOptionalParams(t *testing.T) {
 	)
 	_, err := client.Cloud.Baremetal.Servers.Rebuild(
 		context.TODO(),
-		"024a29e-b4b7-4c91-9a46-505be123d9f8",
+		"6c6aa80f-4234-4678-9abc-def012345678",
 		cloud.BaremetalServerRebuildParams{
 			ProjectID: gcore.Int(1),
-			RegionID:  gcore.Int(1),
-			ImageID:   gcore.String("b5b4d65d-945f-4b98-ab6f-332319c724ef"),
-			UserData:  gcore.String("aGVsbG9fd29ybGQ="),
+			ImageID:   "2fa8c5b1-1234-4abc-9def-0123456789ab",
+			DryRun:    gcore.Bool(true),
+			Password:  gcore.String("x"),
+			SSHKeyID:  gcore.String("21b3c2d5-efe8-4367-99ff-86e1e060d27f"),
+			UserData:  gcore.String("x"),
 		},
 	)
 	if err != nil {
