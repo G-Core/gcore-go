@@ -392,35 +392,6 @@ var andPollMethods = []struct {
 		_, err := client.Cloud.Instances.Images.UploadAndPoll(ctx, cloud.InstanceImageUploadParams{})
 		return err
 	}},
-	{"InstancesRegional.ActionAndPoll", func(ctx context.Context, client gcore.Client) error {
-		_, err := client.Cloud.InstancesRegional.ActionAndPoll(ctx, "id", cloud.InstancesRegionalActionParams{})
-		return err
-	}},
-	{"InstancesRegional.AddToPlacementGroupAndPoll", func(ctx context.Context, client gcore.Client) error {
-		_, err := client.Cloud.InstancesRegional.AddToPlacementGroupAndPoll(ctx, "id", cloud.InstancesRegionalAddToPlacementGroupParams{})
-		return err
-	}},
-	{"InstancesRegional.DeleteAndPoll", func(ctx context.Context, client gcore.Client) error {
-		return client.Cloud.InstancesRegional.DeleteAndPoll(ctx, "id", cloud.InstancesRegionalDeleteParams{})
-	}},
-	{"InstancesRegional.NewAndPoll", func(ctx context.Context, client gcore.Client) error {
-		_, err := client.Cloud.InstancesRegional.NewAndPoll(ctx, cloud.InstancesRegionalNewParams{})
-		return err
-	}},
-	{"InstancesRegional.RemoveFromPlacementGroupAndPoll", func(ctx context.Context, client gcore.Client) error {
-		_, err := client.Cloud.InstancesRegional.RemoveFromPlacementGroupAndPoll(ctx, "id", cloud.InstancesRegionalRemoveFromPlacementGroupParams{})
-		return err
-	}},
-	{"InstancesRegional.ResizeAndPoll", func(ctx context.Context, client gcore.Client) error {
-		_, err := client.Cloud.InstancesRegional.ResizeAndPoll(ctx, "id", cloud.InstancesRegionalResizeParams{})
-		return err
-	}},
-	{"InstancesRegionalInterface.AttachAndPoll", func(ctx context.Context, client gcore.Client) error {
-		return client.Cloud.InstancesRegional.Interfaces.AttachAndPoll(ctx, "id", cloud.InstancesRegionalInterfaceAttachParams{})
-	}},
-	{"InstancesRegionalInterface.DetachAndPoll", func(ctx context.Context, client gcore.Client) error {
-		return client.Cloud.InstancesRegional.Interfaces.DetachAndPoll(ctx, "id", cloud.InstancesRegionalInterfaceDetachParams{})
-	}},
 	{"K8SCluster.DeleteAndPoll", func(ctx context.Context, client gcore.Client) error {
 		return client.Cloud.K8S.Clusters.DeleteAndPoll(ctx, "id", cloud.K8SClusterDeleteParams{})
 	}},
@@ -655,7 +626,7 @@ func TestAndPollMethodsSucceed(t *testing.T) {
 // TestAndPollMethodsCount is a canary: if codegen or a spec change adds/removes
 // an *AndPoll method, this reminds us to keep the table in sync.
 func TestAndPollMethodsCount(t *testing.T) {
-	const want = 112
+	const want = 104
 	if got := len(andPollMethods); got != want {
 		t.Fatalf("andPollMethods has %d entries, want %d; update the table in this file", got, want)
 	}
@@ -1369,94 +1340,6 @@ func TestInstanceAndPoll(t *testing.T) {
 			wantRequests: []string{rebuildReq, pollReq, getReq},
 		},
 	}, func(i *cloud.Instance) string { return i.ID })
-}
-
-// TestInstancesRegionalAndPoll checks that the legacy instance helpers keep the
-// legacy routes with the region in the path, and their errors for a failed task
-// or an empty task list
-func TestInstancesRegionalAndPoll(t *testing.T) {
-	const (
-		instancePath = "/cloud/v1/instances/1/1/" + andPollCreatedID
-		createReq    = "POST /cloud/v2/instances/1/1"
-		actionReq    = "POST /cloud/v2/instances/1/1/" + andPollCreatedID + "/action"
-		deleteReq    = "DELETE " + instancePath
-		getReq       = "GET " + instancePath
-		pollReq      = "GET /cloud/v1/tasks/task-1"
-	)
-	newInstance := func(ctx context.Context, client gcore.Client) (*cloud.InstanceRegional, error) {
-		return client.Cloud.InstancesRegional.NewAndPoll(ctx, cloud.InstancesRegionalNewParams{})
-	}
-	actionInstance := func(ctx context.Context, client gcore.Client) (*cloud.InstanceRegional, error) {
-		return client.Cloud.InstancesRegional.ActionAndPoll(ctx, andPollCreatedID, cloud.InstancesRegionalActionParams{})
-	}
-	deleteInstance := func(ctx context.Context, client gcore.Client) (*cloud.InstanceRegional, error) {
-		return nil, client.Cloud.InstancesRegional.DeleteAndPoll(ctx, andPollCreatedID, cloud.InstancesRegionalDeleteParams{})
-	}
-	failed := taskFlowConfig{taskState: cloud.TaskStateError, taskError: "boom"}
-	empty := []string{}
-	noTask := taskFlowConfig{actionTasks: &empty}
-
-	runAndPollCases(t, []andPollCase[cloud.InstanceRegional]{
-		{
-			name:         "NewAndPoll",
-			invoke:       newInstance,
-			wantResource: true,
-			wantRequests: []string{createReq, pollReq, getReq},
-		},
-		{
-			name:         "NewAndPoll/task failed",
-			cfg:          failed,
-			invoke:       newInstance,
-			wantErr:      "boom",
-			wantRequests: []string{createReq, pollReq},
-		},
-		{
-			name:         "NewAndPoll/no task",
-			cfg:          noTask,
-			invoke:       newInstance,
-			wantErr:      "expected exactly one task",
-			wantRequests: []string{createReq},
-		},
-		{
-			name:         "ActionAndPoll",
-			invoke:       actionInstance,
-			wantResource: true,
-			wantRequests: []string{actionReq, pollReq, getReq},
-		},
-		{
-			name:         "ActionAndPoll/task failed",
-			cfg:          failed,
-			invoke:       actionInstance,
-			wantErr:      "boom",
-			wantRequests: []string{actionReq, pollReq},
-		},
-		{
-			name:         "ActionAndPoll/no task",
-			cfg:          noTask,
-			invoke:       actionInstance,
-			wantErr:      "expected exactly one task",
-			wantRequests: []string{actionReq},
-		},
-		{
-			name:         "DeleteAndPoll",
-			invoke:       deleteInstance,
-			wantRequests: []string{deleteReq, pollReq},
-		},
-		{
-			name:         "DeleteAndPoll/task failed",
-			cfg:          failed,
-			invoke:       deleteInstance,
-			wantErr:      "boom",
-			wantRequests: []string{deleteReq, pollReq},
-		},
-		{
-			name:         "DeleteAndPoll/no task",
-			cfg:          noTask,
-			invoke:       deleteInstance,
-			wantErr:      "expected at least one task",
-			wantRequests: []string{deleteReq},
-		},
-	}, func(i *cloud.InstanceRegional) string { return i.ID })
 }
 
 // andPollOtherID is a second resource ID for the cases that need two IDs

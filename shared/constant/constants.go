@@ -21,7 +21,6 @@ func ValueOf[T Constant[T]]() T {
 type AICluster string                       // Always "ai_cluster"
 type AIVirtualCluster string                // Always "ai_virtual_cluster"
 type AnySubnet string                       // Always "any_subnet"
-type Apptemplate string                     // Always "apptemplate"
 type AzureBlob string                       // Always "azure_blob"
 type Backup string                          // Always "backup"
 type Baremetal string                       // Always "baremetal"
@@ -37,7 +36,6 @@ type DbaasPostgreSQLVolume string           // Always "dbaas_postgresql_volume"
 type Ddn string                             // Always "ddn"
 type EgressTraffic string                   // Always "egress_traffic"
 type Existing string                        // Always "existing"
-type ExistingVolume string                  // Always "existing-volume"
 type External string                        // Always "external"
 type ExternalIP string                      // Always "external_ip"
 type FileShare string                       // Always "file_share"
@@ -76,7 +74,6 @@ type RedirectToPool string                  // Always "REDIRECT_TO_POOL"
 type RedirectToURL string                   // Always "REDIRECT_TO_URL"
 type Reject string                          // Always "REJECT"
 type Replace string                         // Always "replace"
-type ReservedFixedIP string                 // Always "reserved_fixed_ip"
 type Resize string                          // Always "resize"
 type S3Amazon string                        // Always "s3_amazon"
 type S3Gcore string                         // Always "s3_gcore"
@@ -99,7 +96,6 @@ type Volume string                          // Always "volume"
 func (c AICluster) Default() AICluster               { return "ai_cluster" }
 func (c AIVirtualCluster) Default() AIVirtualCluster { return "ai_virtual_cluster" }
 func (c AnySubnet) Default() AnySubnet               { return "any_subnet" }
-func (c Apptemplate) Default() Apptemplate           { return "apptemplate" }
 func (c AzureBlob) Default() AzureBlob               { return "azure_blob" }
 func (c Backup) Default() Backup                     { return "backup" }
 func (c Baremetal) Default() Baremetal               { return "baremetal" }
@@ -119,7 +115,6 @@ func (c DbaasPostgreSQLVolume) Default() DbaasPostgreSQLVolume { return "dbaas_p
 func (c Ddn) Default() Ddn                                     { return "ddn" }
 func (c EgressTraffic) Default() EgressTraffic                 { return "egress_traffic" }
 func (c Existing) Default() Existing                           { return "existing" }
-func (c ExistingVolume) Default() ExistingVolume               { return "existing-volume" }
 func (c External) Default() External                           { return "external" }
 func (c ExternalIP) Default() ExternalIP                       { return "external_ip" }
 func (c FileShare) Default() FileShare                         { return "file_share" }
@@ -158,7 +153,6 @@ func (c RedirectToPool) Default() RedirectToPool               { return "REDIREC
 func (c RedirectToURL) Default() RedirectToURL                 { return "REDIRECT_TO_URL" }
 func (c Reject) Default() Reject                               { return "REJECT" }
 func (c Replace) Default() Replace                             { return "replace" }
-func (c ReservedFixedIP) Default() ReservedFixedIP             { return "reserved_fixed_ip" }
 func (c Resize) Default() Resize                               { return "resize" }
 func (c S3Amazon) Default() S3Amazon                           { return "s3_amazon" }
 func (c S3Gcore) Default() S3Gcore                             { return "s3_gcore" }
@@ -181,7 +175,6 @@ func (c Volume) Default() Volume                               { return "volume"
 func (c AICluster) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
 func (c AIVirtualCluster) MarshalJSON() ([]byte, error)                { return marshalString(c) }
 func (c AnySubnet) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c Apptemplate) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
 func (c AzureBlob) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
 func (c Backup) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c Baremetal) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
@@ -197,7 +190,6 @@ func (c DbaasPostgreSQLVolume) MarshalJSON() ([]byte, error)           { return 
 func (c Ddn) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
 func (c EgressTraffic) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
 func (c Existing) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
-func (c ExistingVolume) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
 func (c External) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
 func (c ExternalIP) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
 func (c FileShare) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
@@ -236,7 +228,6 @@ func (c RedirectToPool) MarshalJSON() ([]byte, error)                  { return 
 func (c RedirectToURL) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
 func (c Reject) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c Replace) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
-func (c ReservedFixedIP) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
 func (c Resize) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c S3Amazon) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
 func (c S3Gcore) MarshalJSON() ([]byte, error)                         { return marshalString(c) }

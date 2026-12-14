@@ -75,14 +75,11 @@ type CloudService struct {
 	GPUVirtual          GPUVirtualService
 	// Instances are cloud virtual machines that boot from a volume and connect to
 	// networks through ports, in any region of the project.
-	Instances InstanceService
-	// Instances are cloud virtual machines with configurable CPU, memory, storage, and
-	// networking, supporting various operating systems and workloads.
-	InstancesRegional InstancesRegionalService
-	K8S               K8SService
-	AuditLogs         AuditLogService
-	CostReports       CostReportService
-	UsageReports      UsageReportService
+	Instances    InstanceService
+	K8S          K8SService
+	AuditLogs    AuditLogService
+	CostReports  CostReportService
+	UsageReports UsageReportService
 	// Pricing gives the prices of instances, bare metal servers, ports and routers in
 	// all regions of the project: flavor prices, the price of a configuration before
 	// you create it, and the price of an existing server.
@@ -126,7 +123,6 @@ func NewCloudService(opts ...option.RequestOption) (r CloudService) {
 	r.GPUBaremetal = NewGPUBaremetalService(opts...)
 	r.GPUVirtual = NewGPUVirtualService(opts...)
 	r.Instances = NewInstanceService(opts...)
-	r.InstancesRegional = NewInstancesRegionalService(opts...)
 	r.K8S = NewK8SService(opts...)
 	r.AuditLogs = NewAuditLogService(opts...)
 	r.CostReports = NewCostReportService(opts...)
@@ -1300,6 +1296,47 @@ type InstanceRegionalVolume struct {
 // Returns the unmodified JSON received from the API
 func (r InstanceRegionalVolume) RawJSON() string { return r.JSON.raw }
 func (r *InstanceRegionalVolume) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+type InstanceRegionalInterface struct {
+	// Group of subnet masks and/or IP addresses that share the current IP as VIP
+	AllowedAddressPairs []AllowedAddressPairs `json:"allowed_address_pairs" api:"required"`
+	// Bodies of floating IPs that are NAT-ing IPs of this port
+	FloatingipDetails []FloatingIP `json:"floatingip_details" api:"required"`
+	// Interface name. Null when the interface has no name set.
+	InterfaceName string `json:"interface_name" api:"required"`
+	// IP addresses assigned to this port
+	IPAssignments []IPAssignment `json:"ip_assignments" api:"required"`
+	// MAC address of the virtual port
+	MacAddress string `json:"mac_address" api:"required"`
+	// Body of the network this port is attached to
+	NetworkDetails NetworkDetails `json:"network_details" api:"required"`
+	// ID of the network the port is attached to
+	NetworkID string `json:"network_id" api:"required" format:"uuid4"`
+	// ID of virtual ethernet port object
+	PortID string `json:"port_id" api:"required" format:"uuid4"`
+	// Port security status
+	PortSecurityEnabled bool `json:"port_security_enabled" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		AllowedAddressPairs respjson.Field
+		FloatingipDetails   respjson.Field
+		InterfaceName       respjson.Field
+		IPAssignments       respjson.Field
+		MacAddress          respjson.Field
+		NetworkDetails      respjson.Field
+		NetworkID           respjson.Field
+		PortID              respjson.Field
+		PortSecurityEnabled respjson.Field
+		ExtraFields         map[string]respjson.Field
+		raw                 string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r InstanceRegionalInterface) RawJSON() string { return r.JSON.raw }
+func (r *InstanceRegionalInterface) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 

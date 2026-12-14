@@ -81,9 +81,6 @@ TEST_PATHS=(
 	cloud/instanceflavor_test.go
 	cloud/instanceimage_test.go
 	cloud/instancemetric_test.go
-	cloud/instancesregional_test.go
-	cloud/instancesregionalflavor_test.go
-	cloud/instancesregionalinterface_test.go
 	cloud/k8sversion_test.go
 	cloud/k8sflavor_test.go
 	cloud/k8scluster_test.go

@@ -46,7 +46,7 @@ SDK package: `cloud/`
 | GPU Bare Metal | `cloud/gpubaremetal*` |
 | GPU Virtual | `cloud/gpuvirtual*` |
 | Images | `cloud/instanceimage*`, `cloud/baremetalimage*` |
-| Instances | `cloud/instance*` (not `instanceimage*`; includes `instancesregional*`) |
+| Instances | `cloud/instance*` (not `instanceimage*`) |
 | IP Ranges | `cloud/iprange*` |
 | Load Balancers | `cloud/loadbalancer*` |
 | Logging | `cloud/logging*` |
