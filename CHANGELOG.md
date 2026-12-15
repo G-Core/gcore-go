@@ -1,5 +1,63 @@
 # Changelog
 
+## [0.66.0](https://github.com/G-Core/gcore-go/compare/v0.65.0...v0.66.0) (2026-12-15)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cloud:** remove the regional instances client
+* **cloud:** move terraform bare metal servers to the global view API
+* **cloud:** move terraform instances to the global view API
+* **cloud:** add gcore_cloud_k8s_versions data source
+* **cloud:** add gcore_cloud_port and remove the reserved fixed IP types
+* **streaming:** page directories, share item type, wrap update
+* **cloud:** name the delete response models of instances, bare metal servers and placement groups
+* **cdn:** remove deprecated service.enabled from gcore_cdn_client_config data source
+* **cloud:** remove inline members from gcore_cloud_load_balancer_pool
+* **terraform:** remove rules from the CDN resource
+
+### Features
+
+* **cdn:** remove deprecated service.enabled from gcore_cdn_client_config data source ([61062df](https://github.com/G-Core/gcore-go/commit/61062dfe905fcebb53e8388b7711401534deb8a6))
+* **cloud:** add gcore_cloud_k8s_versions data source ([3d38baf](https://github.com/G-Core/gcore-go/commit/3d38bafeb50b63a575aa8bf321658dacc0555b5b))
+* **cloud:** add gcore_cloud_port and remove the reserved fixed IP types ([da078af](https://github.com/G-Core/gcore-go/commit/da078af7e12816921adfcc5850a4bb9672326e0d))
+* **cloud:** add router price preview ([d06ccf9](https://github.com/G-Core/gcore-go/commit/d06ccf907e8b10251dd4808e826a6fe3f0cb5632))
+* **cloud:** move terraform bare metal servers to the global view API ([93a78f0](https://github.com/G-Core/gcore-go/commit/93a78f04a5e688212b144d88b2c630ba4eb012d0))
+* **cloud:** move terraform instances to the global view API ([9430cf9](https://github.com/G-Core/gcore-go/commit/9430cf9279218bbf0db441c3bf039c4d82832241))
+* **cloud:** remove inline members from gcore_cloud_load_balancer_pool ([cc2ef8b](https://github.com/G-Core/gcore-go/commit/cc2ef8b4cee18ed72fe67627a131805758639be7))
+* **cloud:** remove the regional instances client ([1e5df50](https://github.com/G-Core/gcore-go/commit/1e5df508407ee386b74a648917ed87faa49e172d))
+* **dns:** add the gcore_dns_zone_dnssec resource and data source ([c09680b](https://github.com/G-Core/gcore-go/commit/c09680b0d67d8474e7246b296ed7ae8bdcc4408e))
+* **storage:** add the free allowance endpoint ([eb27d67](https://github.com/G-Core/gcore-go/commit/eb27d6700e247040c2415a73e4a477d40a3327d7))
+* **terraform:** private load balancer VIP via vip_network_id and vip_subnet_id ([3dabe16](https://github.com/G-Core/gcore-go/commit/3dabe166fc4226c312993d0d15c9748a3b633754))
+
+
+### Bug Fixes
+
+* **cloud:** name the delete response models of instances, bare metal servers and placement groups ([7966931](https://github.com/G-Core/gcore-go/commit/7966931d441386238774987a38fc7a72b9a3c0e9))
+* **cloud:** reject a dry_run query option in instance poll helpers ([0106882](https://github.com/G-Core/gcore-go/commit/0106882aa6c87ed5152f0da2d0f0cdb5e3bd2528))
+* **cloud:** reject a dry_run query option in port NewAndPoll ([2e07a4f](https://github.com/G-Core/gcore-go/commit/2e07a4f151047b5584730085b016d582dbf1d7f3))
+* **examples:** list k8s versions with the versions service ([8ba93a4](https://github.com/G-Core/gcore-go/commit/8ba93a4b5e6ee12f3d21a8356f1fad39e5ecc764))
+* **streaming:** page directories, share item type, wrap update ([03ce7c8](https://github.com/G-Core/gcore-go/commit/03ce7c88fc64cb422f40436257ba9d7cb32dafe5))
+* **terraform:** remove rules from the CDN resource ([ed877e5](https://github.com/G-Core/gcore-go/commit/ed877e52a3fb9f14acaf1d30e27e02624fac73fc))
+
+
+### Chores
+
+* **cloud:** skip task_id for terraform instances, volumes, file shares ([46d8827](https://github.com/G-Core/gcore-go/commit/46d882766521b904a9b7c19aa44c56792207586e))
+* **cloud:** update cloud OpenAPI spec ([f87792d](https://github.com/G-Core/gcore-go/commit/f87792d46ca170578fb683779eb8d855e1b9d284))
+* **cloud:** update cloud OpenAPI spec ([2ce49a7](https://github.com/G-Core/gcore-go/commit/2ce49a700f49dc64d8857c68bd67bd3689c5aaee))
+* **cloud:** update cloud OpenAPI spec ([0cde5e0](https://github.com/G-Core/gcore-go/commit/0cde5e01212635654a25e5e622a3fbedfdef95f8))
+* **cloud:** update cloud OpenAPI spec ([03d86c7](https://github.com/G-Core/gcore-go/commit/03d86c709fed637f33d0dc29563cd627117ba4f6))
+* **cloud:** update cloud OpenAPI spec ([ffec7ca](https://github.com/G-Core/gcore-go/commit/ffec7caf4b47b3b9c3874042d5b64671b15f2eaa))
+* **cloud:** update cloud OpenAPI spec and skip task_id for instances, volumes and file shares ([98acf1e](https://github.com/G-Core/gcore-go/commit/98acf1e1a8cd76fe33e40bf5df8aafa5795ef8ca))
+* **dns:** update dns OpenAPI spec ([b070bce](https://github.com/G-Core/gcore-go/commit/b070bcec1078bacc4c384562777a51b42358cfe1))
+* **fastedge:** update fastedge OpenAPI spec ([b7c95ca](https://github.com/G-Core/gcore-go/commit/b7c95ca2a3e019f4c486b2498a7e21cc8da26ee9))
+
+
+### Documentation
+
+* **cdn:** update S3 credential and certificate examples ([4ecf7c1](https://github.com/G-Core/gcore-go/commit/4ecf7c16a511898943b972952c17c5a14f025d3a))
+
 ## [0.65.0](https://github.com/G-Core/gcore-go/compare/v0.64.0...v0.65.0) (2026-11-27)
 
 
